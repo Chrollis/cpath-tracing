@@ -1,0 +1,6 @@
+#ifndef PT_CONSTANTS_H
+#define PT_CONSTANTS_H
+
+#define PLANE_BOUNDING_BOX_HALF_SIZE 1e4
+
+#endif  // PT_CONSTANTS_H

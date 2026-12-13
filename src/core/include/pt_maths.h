@@ -9,6 +9,11 @@
 typedef struct {
     double x;
     double y;
+} Vector2D;
+
+typedef struct {
+    double x;
+    double y;
     double z;
 } Vector3D;
 
@@ -23,6 +28,16 @@ typedef struct {
     double data[16];
 } Matrix4D;
 
+Vector2D vector2d_add(Vector2D a, Vector2D b);
+Vector2D vector2d_sub(Vector2D a, Vector2D b);
+Vector2D vector2d_mul(Vector2D v, double scalar);
+Vector2D vector2d_div(Vector2D v, double scalar);
+double vector2d_dot(Vector2D a, Vector2D b);
+double vector2d_cross(Vector2D a, Vector2D b);
+double vector2d_norm(Vector2D v);
+Vector2D vector2d_unit(Vector2D v);
+bool vector2d_eq(Vector2D a, Vector2D b);
+
 Vector3D vector3d_add(Vector3D a, Vector3D b);
 Vector3D vector3d_sub(Vector3D a, Vector3D b);
 Vector3D vector3d_mul(Vector3D v, double scalar);
@@ -33,7 +48,6 @@ double vector3d_norm(Vector3D v);
 Vector3D vector3d_unit(Vector3D v);
 bool vector3d_eq(Vector3D a, Vector3D b);
 Vector3D vector3d_from_homogeneous(Vector4D homogeneous);
-Vector3D vector3d_barycentric_interpolate(Vector3D v0, Vector3D v1, Vector3D v2, double u, double v);
 
 Vector4D vector4d_add(Vector4D a, Vector4D b);
 Vector4D vector4d_sub(Vector4D a, Vector4D b);

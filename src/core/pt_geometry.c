@@ -117,16 +117,12 @@ bool aabb_hit(const AABB* aabb, Ray ray, double t_mn, double t_mx) {
     return true;
 }
 
-#define fmin(x, y) ((x) < (y) - EPS ? (x) : (y))
-#define fmax(x, y) ((x) > (y) + EPS ? (x) : (y))
 AABB aabb_merge(const AABB* a, const AABB* b) {
     assert(a != NULL && b != NULL);
     Vector3D mn = {fmin(a->mn.x, b->mn.x), fmin(a->mn.y, b->mn.y), fmin(a->mn.z, b->mn.z)};
     Vector3D mx = {fmax(a->mx.x, b->mx.x), fmax(a->mx.y, b->mx.y), fmax(a->mx.z, b->mx.z)};
     return (AABB){mn, mx};
 }
-#undef fmin
-#undef fmax
 
 Ray ray_create(Vector3D ori, Vector3D dir) {
     Vector3D inv_dir = {1.0 / dir.x, 1.0 / dir.y, 1.0 / dir.z};

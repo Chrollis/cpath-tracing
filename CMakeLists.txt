@@ -18,12 +18,6 @@ add_library(cpath_core STATIC ${CORE_SOURCES})
 target_include_directories(cpath_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/core/include")
 target_link_libraries(cpath_core PUBLIC OpenMP::OpenMP_C)
 
-if(MSVC)
-    target_compile_options(cpath_core PRIVATE /arch:AVX2)
-else()
-    target_compile_options(cpath_core PRIVATE -mavx2)
-endif()
-
 if(NOT WIN32)
     target_link_libraries(cpath_core PUBLIC m)
 endif()

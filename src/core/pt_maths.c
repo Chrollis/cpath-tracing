@@ -4,6 +4,43 @@
 #include <memory.h>
 #include <stddef.h>
 
+Vector2D vector2d_add(Vector2D a, Vector2D b) {
+    return (Vector2D){a.x + b.x, a.y + b.y};
+}
+
+Vector2D vector2d_sub(Vector2D a, Vector2D b) {
+    return (Vector2D){a.x - b.x, a.y - b.y};
+}
+
+Vector2D vector2d_mul(Vector2D v, double scalar) {
+    return (Vector2D){v.x * scalar, v.y * scalar};
+}
+
+Vector2D vector2d_div(Vector2D v, double scalar) {
+    assert(fabs(scalar) > EPS);
+    return vector2d_mul(v, 1.0 / scalar);
+}
+
+double vector2d_dot(Vector2D a, Vector2D b) {
+    return a.x * b.x + a.y * b.y;
+}
+
+double vector2d_cross(Vector2D a, Vector2D b) {
+    return a.x * b.y - a.y * b.x;
+}
+
+double vector2d_norm(Vector2D v) {
+    return sqrt(vector2d_dot(v, v));
+}
+
+Vector2D vector2d_unit(Vector2D v) {
+    return vector2d_div(v, vector2d_norm(v));
+}
+
+bool vector2d_eq(Vector2D a, Vector2D b) {
+    return fabs(a.x - b.x) <= EPS && fabs(a.y - b.y) <= EPS;
+}
+
 Vector3D vector3d_add(Vector3D a, Vector3D b) {
     return (Vector3D){a.x + b.x, a.y + b.y, a.z + b.z};
 }
@@ -53,11 +90,6 @@ Vector3D vector3d_from_homogeneous(Vector4D homogeneous) {
         homogeneous.y * inverse_w,
         homogeneous.z * inverse_w,
     };
-}
-
-Vector3D vector3d_barycentric_interpolate(Vector3D v0, Vector3D v1, Vector3D v2, double u, double v) {
-    double w = 1.0 - u - v;
-    return vector3d_add(vector3d_mul(v0, w), vector3d_add(vector3d_mul(v1, u), vector3d_mul(v2, v)));
 }
 
 Vector4D vector4d_add(Vector4D a, Vector4D b) {
