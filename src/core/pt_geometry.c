@@ -1,5 +1,6 @@
 #include "pt_geometry.h"
 #include <assert.h>
+#include <math.h>
 
 bool aabb_hit_interval(const AABB* aabb, Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex) {
     assert(aabb != NULL && t_en != NULL && t_ex != NULL);
@@ -125,9 +126,16 @@ AABB aabb_merge(const AABB* a, const AABB* b) {
 }
 
 Ray ray_create(Vector3D ori, Vector3D dir) {
+    dir = vector3d_unit(dir);
     Vector3D inv_dir = {1.0 / dir.x, 1.0 / dir.y, 1.0 / dir.z};
     return (Ray){ori, dir, inv_dir};
 }
+
 Vector3D ray_at(Ray ray, double t) {
     return vector3d_add(ray.ori, vector3d_mul(ray.dir, t));
+}
+
+Ray ray_offset(Ray ray, double offset) {
+    ray.ori = ray_at(ray, offset);
+    return ray;
 }

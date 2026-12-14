@@ -22,7 +22,10 @@ typedef struct {
     Vector2D uv0, duv1, duv2;
     double det_uv;
 } Triangle;
+
 Triangle triangle_create(Vector3D v0, Vector3D v1, Vector3D v2, Vector2D uv0, Vector2D uv1, Vector2D uv2);
+
+#define PLANE_BOUNDING_BOX_HALF_SIZE 1e4
 
 typedef struct {
     Vector3D point, normal;
@@ -30,8 +33,13 @@ typedef struct {
     double u_scale, v_scale;
 } Plane;
 
+Plane plane_create(Vector3D point, Vector3D u_axis, Vector3D v_axis, double u_scale, double v_scale);
+
+#define SHAPE_FLAG_AABB_DIRTY 0x00000001u
+
 typedef struct {
-    uint32_t kind_flag;  // 0~15 kind, 16 aabb_dirt
+    ShapeKind kind;
+    uint32_t flags;
     uint32_t material_index;
     AABB bounds;
     union {
@@ -40,6 +48,10 @@ typedef struct {
         Plane plane;
     } as;
 } Shape;
+
+Shape shape_sphere_create(Vector3D center, double radius, uint32_t material_index);
+Shape shape_triangle_create(Triangle triangle, uint32_t material_index);
+Shape shape_plane_create(Plane plane, uint32_t material_index);
 
 bool shape_intersect(const Shape* shape, Ray ray, double t_mn, double t_mx, HitRecord* rec);
 bool shape_any_hit(const Shape* shape, Ray ray, double t_mn, double t_mx);

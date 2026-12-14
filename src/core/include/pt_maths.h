@@ -77,5 +77,6 @@ bool matrix4d_eq(const Matrix4D* a, const Matrix4D* b);
 Vector3D reflect(Vector3D vector, Vector3D normal);
 bool refract(Vector3D vector, Vector3D normal, double ni_over_nt, Vector3D* refracted);
 double schlick(double cosine, double refraction_index);
+double clamp(double value, double mn, double mx);
 
 #endif  // PT_MATHS_H

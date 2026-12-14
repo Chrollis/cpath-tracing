@@ -1,20 +1,73 @@
 #include "pt_shapes.h"
 #include <assert.h>
 #include <math.h>
-#include "pt_constants.h"
 
 Triangle triangle_create(Vector3D v0, Vector3D v1, Vector3D v2, Vector2D uv0, Vector2D uv1, Vector2D uv2) {
     Vector3D e1 = vector3d_sub(v1, v0), e2 = vector3d_sub(v2, v0);
+    assert(vector3d_dot(e1, e1) > EPS && vector3d_dot(e2, e2) > EPS);
+
     Vector2D duv1 = vector2d_sub(uv1, uv0), duv2 = vector2d_sub(uv2, uv0);
+    assert(vector2d_dot(duv1, duv1) > EPS && vector2d_dot(duv2, duv2) > EPS);
+
     Vector3D normal = vector3d_unit(vector3d_cross(e1, e2));
+    assert(vector3d_dot(normal, normal) > EPS);
+
     double det_uv = vector2d_cross(duv1, duv2);
     return (Triangle){v0, e1, e2, normal, uv0, duv1, duv2, det_uv};
+}
+
+Plane plane_create(Vector3D point, Vector3D u_axis, Vector3D v_axis, double u_scale, double v_scale) {
+    assert(fabs(u_scale) > EPS && fabs(v_scale) > EPS);
+    u_axis = vector3d_unit(u_axis), v_axis = vector3d_unit(v_axis);
+    assert(fabs(vector3d_dot(u_axis, v_axis)) * 0.01 < EPS);
+    Vector3D normal = vector3d_unit(vector3d_cross(u_axis, v_axis));
+    return (Plane){point, normal, u_axis, v_axis, u_scale, v_scale};
+}
+
+static void hit_set_face_normal(HitRecord* rec, Vector3D outward_normal, Ray ray) {
+    bool front_face = vector3d_dot(outward_normal, ray.dir) < 0.0;
+    rec->normal = front_face ? outward_normal : vector3d_mul(outward_normal, -1.0);
+
+    if (front_face) {
+        rec->flags |= HIT_FLAG_FRONT_FACE;
+    } else {
+        rec->flags &= ~HIT_FLAG_FRONT_FACE;
+    }
+}
+
+Shape shape_sphere_create(Vector3D center, double radius, uint32_t material_index) {
+    assert(radius > EPS);
+
+    Shape shape = {0};
+    shape.kind = SHAPE_SPHERE;
+    shape.material_index = material_index;
+    shape.as.sphere = (Sphere){center, radius};
+    shape.bounds = sphere_bounding_box(&shape.as.sphere);
+    return shape;
+}
+
+Shape shape_triangle_create(Triangle triangle, uint32_t material_index) {
+    Shape shape = {0};
+    shape.kind = SHAPE_TRIANGLE;
+    shape.material_index = material_index;
+    shape.as.triangle = triangle;
+    shape.bounds = triangle_bounding_box(&shape.as.triangle);
+    return shape;
+}
+
+Shape shape_plane_create(Plane plane, uint32_t material_index) {
+    Shape shape = {0};
+    shape.kind = SHAPE_PLANE;
+    shape.material_index = material_index;
+    shape.as.plane = plane;
+    shape.bounds = plane_bounding_box(&shape.as.plane);
+    return shape;
 }
 
 bool shape_intersect(const Shape* shape, Ray ray, double t_mn, double t_mx, HitRecord* rec) {
     assert(shape != NULL && rec != NULL);
     rec->material_index = shape->material_index;
-    switch ((ShapeKind)(shape->kind_flag & 0x0000FFFF)) {
+    switch ((ShapeKind)(shape->kind)) {
         case SHAPE_SPHERE:
             return sphere_intersect(&shape->as.sphere, ray, t_mn, t_mx, rec);
         case SHAPE_TRIANGLE:
@@ -27,7 +80,7 @@ bool shape_intersect(const Shape* shape, Ray ray, double t_mn, double t_mx, HitR
 
 bool shape_any_hit(const Shape* shape, Ray ray, double t_mn, double t_mx) {
     assert(shape != NULL);
-    switch ((ShapeKind)(shape->kind_flag & 0x0000FFFF)) {
+    switch ((ShapeKind)(shape->kind)) {
         case SHAPE_SPHERE:
             return sphere_any_hit(&shape->as.sphere, ray, t_mn, t_mx);
         case SHAPE_TRIANGLE:
@@ -40,8 +93,8 @@ bool shape_any_hit(const Shape* shape, Ray ray, double t_mn, double t_mx) {
 
 AABB shape_bounding_box(Shape* shape) {
     assert(shape != NULL);
-    if ((shape->kind_flag >> 16) & 1) {
-        switch ((ShapeKind)(shape->kind_flag & 0x0000FFFF)) {
+    if (shape->flags & SHAPE_FLAG_AABB_DIRTY) {
+        switch ((ShapeKind)(shape->kind)) {
             case SHAPE_SPHERE:
                 shape->bounds = sphere_bounding_box(&shape->as.sphere);
                 break;
@@ -52,6 +105,7 @@ AABB shape_bounding_box(Shape* shape) {
                 shape->bounds = plane_bounding_box(&shape->as.plane);
                 break;
         }
+        shape->flags &= ~SHAPE_FLAG_AABB_DIRTY;
     }
     return shape->bounds;
 }
@@ -73,7 +127,8 @@ bool sphere_intersect(const Sphere* obj, Ray ray, double t_mn, double t_mx, HitR
     }
     rec->t = t;
     rec->point = ray_at(ray, t);
-    rec->normal = vector3d_div(vector3d_sub(rec->point, obj->center), obj->radius);
+    Vector3D outward_normal = vector3d_div(vector3d_sub(rec->point, obj->center), obj->radius);
+    hit_set_face_normal(rec, outward_normal, ray);
     double sin_theta = sqrt(fmax(0.0, 1.0 - rec->normal.y * rec->normal.y));
     if (sin_theta > EPS) {
         rec->tangent = vector3d_unit((Vector3D){rec->normal.z, 0.0, -rec->normal.x});
@@ -88,6 +143,7 @@ bool sphere_intersect(const Sphere* obj, Ray ray, double t_mn, double t_mx, HitR
     rec->v = theta / PI;
     return true;
 }
+
 bool sphere_any_hit(const Sphere* obj, Ray ray, double t_mn, double t_mx) {
     assert(obj != NULL);
     Vector3D oc = vector3d_sub(ray.ori, obj->center);
@@ -105,6 +161,7 @@ bool sphere_any_hit(const Sphere* obj, Ray ray, double t_mn, double t_mx) {
     }
     return true;
 }
+
 AABB sphere_bounding_box(const Sphere* obj) {
     assert(obj != NULL);
     Vector3D delta = {obj->radius, obj->radius, obj->radius};
@@ -128,10 +185,7 @@ bool triangle_intersect(const Triangle* obj, Ray ray, double t_mn, double t_mx, 
 
     rec->t = t;
     rec->point = ray_at(ray, t);
-    rec->normal = obj->normal;
-    if (vector3d_dot(rec->normal, ray.dir) > 0.0) {
-        rec->normal = vector3d_mul(rec->normal, -1.0);
-    }
+    hit_set_face_normal(rec, obj->normal, ray);
     rec->u = obj->uv0.x + obj->duv1.x * bary_u + obj->duv2.x * bary_v;
     rec->v = obj->uv0.y + obj->duv1.y * bary_u + obj->duv2.y * bary_v;
     if (fabs(obj->det_uv) < EPS) {
@@ -193,15 +247,12 @@ bool plane_intersect(const Plane* obj, Ray ray, double t_mn, double t_mx, HitRec
 
     rec->t = t;
     rec->point = ray_at(ray, t);
-    rec->normal = obj->normal;
-    if (vector3d_dot(rec->normal, ray.dir) > 0.0) {
-        rec->normal = vector3d_mul(rec->normal, -1.0);
-    }
+    hit_set_face_normal(rec, obj->normal, ray);
     Vector3D d = vector3d_sub(rec->point, obj->point);
     rec->u = vector3d_dot(d, obj->u_axis) / obj->u_scale;
     rec->v = vector3d_dot(d, obj->v_axis) / obj->v_scale;
     rec->tangent = vector3d_unit(obj->u_axis);
-    rec->bitangent = vector3d_unit(obj->v_axis);
+    rec->bitangent = vector3d_cross(rec->normal, rec->tangent);
     return true;
 }
 

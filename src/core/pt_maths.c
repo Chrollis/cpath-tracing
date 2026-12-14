@@ -281,3 +281,7 @@ double schlick(double cosine, double refraction_index) {
     double r0 = t * t;
     return r0 + (1.0 - r0) * pow(1.0 - cosine, 5.0);
 }
+
+double clamp(double value, double mn, double mx) {
+    return fmax(mn, fmin(value, mx));
+}
