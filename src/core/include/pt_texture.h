@@ -4,68 +4,68 @@
 #include "pt_color.h"
 #include "pt_geometry.h"
 
-#define TEXTURE_INDEX_NONE UINT32_MAX
+#define PT_TEXTURE_INDEX_NONE UINT32_MAX
 
 typedef struct {
     const uint8_t* pixels;
     size_t width, height, channels;
-    ColorSpace color_space;
-} ImageColorTexture;
+    PT_ColorSpace color_space;
+} PT_ImageColorTexture;
 
 typedef struct {
-    ColorSample color_a, color_b;
+    PT_ColorSample color_a, color_b;
     double scale_u, scale_v;
-} CheckerColorTexture;
+} PT_CheckerColorTexture;
 
 typedef enum {
-    COLOR_TEXTURE_IMAGE,
-    COLOR_TEXTURE_CHECKER,
-    COLOR_TEXTURE_CUSTOM,
-} ColorTextureKind;
+    PT_COLOR_TEXTURE_IMAGE,
+    PT_COLOR_TEXTURE_CHECKER,
+    PT_COLOR_TEXTURE_CUSTOM,
+} PT_ColorTextureKind;
 
 typedef struct {
-    ColorTextureKind kind;
+    PT_ColorTextureKind kind;
 
     union {
-        ImageColorTexture image;
-        CheckerColorTexture checker;
+        PT_ImageColorTexture image;
+        PT_CheckerColorTexture checker;
         struct {
-            ColorSample (*sample)(const void* params, const HitRecord* hit);
+            PT_ColorSample (*sample)(const void* params, const PT_HitRecord* hit);
             const void* params;
         } custom;
     } as;
-} ColorTexture;
+} PT_ColorTexture;
 
-ColorSample color_texture_sample(const ColorTexture* texture, const HitRecord* hit);
-ColorSample image_color_sample(const ImageColorTexture* texture, const HitRecord* hit);
-ColorSample checker_color_sample(const CheckerColorTexture* texture, const HitRecord* hit);
+PT_ColorSample pt_color_texture_sample(const PT_ColorTexture* texture, const PT_HitRecord* hit);
+PT_ColorSample pt_image_color_sample(const PT_ImageColorTexture* texture, const PT_HitRecord* hit);
+PT_ColorSample pt_checker_color_sample(const PT_CheckerColorTexture* texture, const PT_HitRecord* hit);
 
 typedef struct {
     const uint8_t* pixels;
     size_t width, height, channels;
     double strength;
     bool flip_y;
-} ImageNormalTexture;
+} PT_ImageNormalTexture;
 
 typedef enum {
-    NORMAL_TEXTURE_IMAGE,
-    NORMAL_TEXTURE_CUSTOM,
-} NormalTextureKind;
+    PT_NORMAL_TEXTURE_IMAGE,
+    PT_NORMAL_TEXTURE_CUSTOM,
+} PT_NormalTextureKind;
 
 typedef struct {
-    NormalTextureKind kind;
+    PT_NormalTextureKind kind;
 
     union {
-        ImageNormalTexture image;
+        PT_ImageNormalTexture image;
         struct {
-            Vector3D (*sample)(const void* params, const HitRecord* hit);
+            PT_Vector3D (*sample)(const void* params, const PT_HitRecord* hit);
             const void* params;
         } custom;
     } as;
-} NormalTexture;
+} PT_NormalTexture;
 
-Vector3D normal_texture_sample(
-    const NormalTexture* texture, const HitRecord* hit);  // Returns a normalized world-space shading normal.
-Vector3D image_normal_sample(const ImageNormalTexture* texture, const HitRecord* hit);
+PT_Vector3D pt_normal_texture_sample(
+    const PT_NormalTexture* texture, const PT_HitRecord* hit);  // Returns a normalized world-space shading normal.
+PT_Vector3D pt_image_normal_sample(const PT_ImageNormalTexture* texture, const PT_HitRecord* hit);
 
 #endif  // PT_TEXTURE_H

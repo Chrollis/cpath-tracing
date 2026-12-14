@@ -6,15 +6,15 @@
 #include "pt_texture.h"
 
 typedef enum {
-    MATERIAL_LAMBERTIAN,
-    MATERIAL_METAL,
-    MATERIAL_DIELECTRIC,
-} MaterialKind;
+    PT_MATERIAL_LAMBERTIAN,
+    PT_MATERIAL_METAL,
+    PT_MATERIAL_DIELECTRIC,
+} PT_MaterialKind;
 
 typedef struct {
-    MaterialKind kind;
+    PT_MaterialKind kind;
 
-    Color base_color;
+    PT_Color base_color;
     double opacity;
 
     uint32_t color_texture_index;
@@ -29,20 +29,20 @@ typedef struct {
             double absorption_strength;
         } dielectric;
     } as;
-} Material;
+} PT_Material;
 
-ColorSample material_sample_color(
-    const Material* material, const ColorTexture* color_texture, const HitRecord* hit);
-Vector3D material_shading_normal(const Material* material, const NormalTexture* normal_texture, const HitRecord* hit);
+PT_ColorSample pt_material_sample_color(
+    const PT_Material* material, const PT_ColorTexture* color_texture, const PT_HitRecord* hit);
+PT_Vector3D pt_material_shading_normal(const PT_Material* material, const PT_NormalTexture* normal_texture, const PT_HitRecord* hit);
 
-bool material_scatter(
-    const Material* material,
-    const ColorTexture* color_texture,
-    const NormalTexture* normal_texture,
-    const HitRecord* rec,
-    Ray incoming,
-    XorRng* rng,
-    Color* attenuation,
-    Ray* outgoing);
+bool pt_material_scatter(
+    const PT_Material* material,
+    const PT_ColorTexture* color_texture,
+    const PT_NormalTexture* normal_texture,
+    const PT_HitRecord* rec,
+    PT_Ray incoming,
+    PT_XorRng* rng,
+    PT_Color* attenuation,
+    PT_Ray* outgoing);
 
 #endif  // PT_MATERIAL_H

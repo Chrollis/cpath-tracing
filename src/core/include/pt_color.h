@@ -3,33 +3,33 @@
 
 typedef struct {
     double r, g, b;
-} Color;
+} PT_Color;
 
-Color color_clamp(Color c);
-Color color_add(Color a, Color b);
-Color color_mul(Color a, Color b);
-Color color_scale(Color c, double scalar);
-Color color_lerp(Color a, Color b, double t);
-Color color_gamma(Color c, double gamma);
-double color_luminance(Color c);
-Color color_tonemap(Color c);
+PT_Color pt_color_clamp(PT_Color c);
+PT_Color pt_color_add(PT_Color a, PT_Color b);
+PT_Color pt_color_mul(PT_Color a, PT_Color b);
+PT_Color pt_color_scale(PT_Color c, double scalar);
+PT_Color pt_color_lerp(PT_Color a, PT_Color b, double t);
+PT_Color pt_color_gamma(PT_Color c, double gamma);
+double pt_color_luminance(PT_Color c);
+PT_Color pt_color_tonemap(PT_Color c);
 
 typedef struct {
-    Color rgb;
+    PT_Color rgb;
     double alpha;
-} ColorSample;
+} PT_ColorSample;
 
-ColorSample color_sample_clamp(ColorSample c);
-ColorSample color_sample_blend(ColorSample a, ColorSample b);
+PT_ColorSample pt_color_sample_clamp(PT_ColorSample c);
+PT_ColorSample pt_color_sample_blend(PT_ColorSample a, PT_ColorSample b);
 
 typedef enum {
-    COLOR_SPACE_LINEAR,
-    COLOR_SPACE_SRGB,
-} ColorSpace;
+    PT_COLOR_SPACE_LINEAR,
+    PT_COLOR_SPACE_SRGB,
+} PT_ColorSpace;
 
-double srgb_channel_to_linear(double c);
-double linear_channel_to_srgb(double value);
-Color color_srgb_to_linear(Color c);
-Color color_linear_to_srgb(Color c);
+double pt_srgb_channel_to_linear(double c);
+double pt_linear_channel_to_srgb(double value);
+PT_Color pt_color_srgb_to_linear(PT_Color c);
+PT_Color pt_color_linear_to_srgb(PT_Color c);
 
 #endif  // PT_COLOR_H

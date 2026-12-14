@@ -2,20 +2,20 @@
 #include <assert.h>
 #include <math.h>
 
-ColorSample color_texture_sample(const ColorTexture* texture, const HitRecord* hit) {
+PT_ColorSample pt_color_texture_sample(const PT_ColorTexture* texture, const PT_HitRecord* hit) {
     assert(texture != NULL && hit != NULL);
     switch (texture->kind) {
-        case COLOR_TEXTURE_IMAGE:
-            return image_color_sample(&texture->as.image, hit);
-        case COLOR_TEXTURE_CHECKER:
-            return checker_color_sample(&texture->as.checker, hit);
-        case COLOR_TEXTURE_CUSTOM:
+        case PT_COLOR_TEXTURE_IMAGE:
+            return pt_image_color_sample(&texture->as.image, hit);
+        case PT_COLOR_TEXTURE_CHECKER:
+            return pt_checker_color_sample(&texture->as.checker, hit);
+        case PT_COLOR_TEXTURE_CUSTOM:
             return texture->as.custom.sample(texture->as.custom.params, hit);
     }
-    return (ColorSample){(Color){0.0, 0.0, 0.0}, 1.0};
+    return (PT_ColorSample){(PT_Color){0.0, 0.0, 0.0}, 1.0};
 }
 
-ColorSample image_color_sample(const ImageColorTexture* texture, const HitRecord* hit) {
+PT_ColorSample pt_image_color_sample(const PT_ImageColorTexture* texture, const PT_HitRecord* hit) {
     assert(texture != NULL && hit != NULL);
     assert(texture->pixels != NULL);
     assert(texture->width > 0 && texture->height > 0);
@@ -33,58 +33,58 @@ ColorSample image_color_sample(const ImageColorTexture* texture, const HitRecord
     size_t index = ((size_t)y * texture->width + (size_t)x) * texture->channels;
     const uint8_t* pixel = &texture->pixels[index];
     double inv = 1.0 / 255.0;
-    ColorSample raw = (ColorSample){(Color){0.0, 0.0, 0.0}, 1.0};
+    PT_ColorSample raw = (PT_ColorSample){(PT_Color){0.0, 0.0, 0.0}, 1.0};
 
     switch (texture->channels) {
         case 1: {
             double g = pixel[0] * inv;
-            raw.rgb = (Color){g, g, g};
+            raw.rgb = (PT_Color){g, g, g};
             break;
         }
         case 3:
-            raw.rgb = (Color){pixel[0] * inv, pixel[1] * inv, pixel[2] * inv};
+            raw.rgb = (PT_Color){pixel[0] * inv, pixel[1] * inv, pixel[2] * inv};
             break;
         case 4:
-            raw.rgb = (Color){pixel[0] * inv, pixel[1] * inv, pixel[2] * inv};
+            raw.rgb = (PT_Color){pixel[0] * inv, pixel[1] * inv, pixel[2] * inv};
             raw.alpha = pixel[3] * inv;
             break;
     }
 
-    if (texture->color_space == COLOR_SPACE_SRGB) {
-        raw.rgb = color_srgb_to_linear(raw.rgb);
+    if (texture->color_space == PT_COLOR_SPACE_SRGB) {
+        raw.rgb = pt_color_srgb_to_linear(raw.rgb);
     }
 
     return raw;
 }
 
-ColorSample checker_color_sample(const CheckerColorTexture* texture, const HitRecord* hit) {
+PT_ColorSample pt_checker_color_sample(const PT_CheckerColorTexture* texture, const PT_HitRecord* hit) {
     assert(texture != NULL && hit != NULL);
     int x = (int)floor(hit->u * texture->scale_u);
     int y = (int)floor(hit->v * texture->scale_v);
     return ((x + y) & 1) ? texture->color_a : texture->color_b;
 }
 
-Vector3D normal_texture_sample(const NormalTexture* texture, const HitRecord* hit) {
+PT_Vector3D pt_normal_texture_sample(const PT_NormalTexture* texture, const PT_HitRecord* hit) {
     assert(texture != NULL && hit != NULL);
 
     switch (texture->kind) {
-        case NORMAL_TEXTURE_IMAGE:
-            return image_normal_sample(&texture->as.image, hit);
+        case PT_NORMAL_TEXTURE_IMAGE:
+            return pt_image_normal_sample(&texture->as.image, hit);
 
-        case NORMAL_TEXTURE_CUSTOM:
+        case PT_NORMAL_TEXTURE_CUSTOM:
             return texture->as.custom.sample(texture->as.custom.params, hit);
     }
 
-    return (Vector3D){0.0, 0.0, 1.0};
+    return (PT_Vector3D){0.0, 0.0, 1.0};
 }
 
-Vector3D image_normal_sample(const ImageNormalTexture* texture, const HitRecord* hit) {
+PT_Vector3D pt_image_normal_sample(const PT_ImageNormalTexture* texture, const PT_HitRecord* hit) {
     assert(texture != NULL && hit != NULL);
     assert(texture->pixels != NULL);
     assert(texture->width > 0 && texture->height > 0);
 
     if (texture->channels < 3) {
-        return (Vector3D){0.0, 0.0, 1.0};
+        return (PT_Vector3D){0.0, 0.0, 1.0};
     }
 
     double u = hit->u - floor(hit->u);
@@ -103,7 +103,7 @@ Vector3D image_normal_sample(const ImageNormalTexture* texture, const HitRecord*
     const uint8_t* pixel = &texture->pixels[index];
     const double inv = 1.0 / 255.0;
 
-    Vector3D normal = {
+    PT_Vector3D normal = {
         pixel[0] * inv * 2.0 - 1.0,
         pixel[1] * inv * 2.0 - 1.0,
         pixel[2] * inv * 2.0 - 1.0,
@@ -116,7 +116,7 @@ Vector3D image_normal_sample(const ImageNormalTexture* texture, const HitRecord*
     normal.x *= texture->strength;
     normal.y *= texture->strength;
 
-    return vector3d_unit(vector3d_add(
-        vector3d_mul(hit->tangent, normal.x),
-        vector3d_add(vector3d_mul(hit->bitangent, normal.y), vector3d_mul(hit->normal, normal.z))));
+    return pt_vector3d_unit(pt_vector3d_add(
+        pt_vector3d_mul(hit->tangent, normal.x),
+        pt_vector3d_add(pt_vector3d_mul(hit->bitangent, normal.y), pt_vector3d_mul(hit->normal, normal.z))));
 }

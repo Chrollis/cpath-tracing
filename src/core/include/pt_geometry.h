@@ -6,37 +6,37 @@
 #include "pt_maths.h"
 
 typedef struct {
-    Vector3D mn, mx;
-} AABB;
+    PT_Vector3D mn, mx;
+} PT_AABB;
 
-#define RAY_OFFSET 1e-5
+#define PT_RAY_OFFSET 1e-5
 typedef struct {
-    Vector3D ori, dir, inv_dir;
-} Ray;
+    PT_Vector3D ori, dir, inv_dir;
+} PT_Ray;
 
-#define HIT_FLAG_FRONT_FACE 0x00000001u
+#define PT_HIT_FLAG_FRONT_FACE 0x00000001u
 typedef struct {
     double t, u, v;
     uint32_t material_index;
     uint32_t flags;
 
-    Vector3D point, normal;
-    Vector3D tangent, bitangent;
-} HitRecord;
+    PT_Vector3D point, normal;
+    PT_Vector3D tangent, bitangent;
+} PT_HitRecord;
 
 typedef struct {
     uint32_t object_id;
     double ior;
-    Color transmission_color;
+    PT_Color transmission_color;
     double absorption_strength;
-} Medium;
+} PT_Medium;
 
-bool aabb_hit_interval(const AABB* aabb, Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex);
-bool aabb_hit(const AABB* aabb, Ray ray, double t_mn, double t_mx);
-AABB aabb_merge(const AABB* a, const AABB* b);
+bool pt_aabb_hit_interval(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex);
+bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx);
+PT_AABB pt_aabb_merge(const PT_AABB* a, const PT_AABB* b);
 
-Ray ray_create(Vector3D ori, Vector3D dir);
-Vector3D ray_at(Ray ray, double t);
-Ray ray_offset(Ray ray, double offset);
+PT_Ray pt_ray_create(PT_Vector3D ori, PT_Vector3D dir);
+PT_Vector3D pt_ray_at(PT_Ray ray, double t);
+PT_Ray pt_ray_offset(PT_Ray ray, double offset);
 
 #endif  // PT_GEOMETRY_H
