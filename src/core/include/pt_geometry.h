@@ -29,6 +29,7 @@ typedef struct {
 bool pt_aabb_hit_interval(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex);
 bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx);
 PT_AABB pt_aabb_merge(const PT_AABB* a, const PT_AABB* b);
+PT_AABB pt_aabb_merge_point(const PT_AABB* aabb, PT_Vector3D point);
 
 PT_Ray pt_ray_create(PT_Vector3D ori, PT_Vector3D dir);
 PT_Ray pt_ray_offset_create(PT_Vector3D ori, PT_Vector3D dir, double offset);

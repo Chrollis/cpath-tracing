@@ -83,6 +83,8 @@ bool pt_shape_intersect(const PT_Shape* shape, PT_Ray ray, double t_mn, double t
             return pt_triangle_intersect(&shape->as.triangle, ray, t_mn, t_mx, rec);
         case PT_SHAPE_PLANE:
             return pt_plane_intersect(&shape->as.plane, ray, t_mn, t_mx, rec);
+        default:
+            assert(false);
     }
     return false;
 }
@@ -96,6 +98,8 @@ bool pt_shape_any_hit(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_m
             return pt_triangle_any_hit(&shape->as.triangle, ray, t_mn, t_mx);
         case PT_SHAPE_PLANE:
             return pt_plane_any_hit(&shape->as.plane, ray, t_mn, t_mx);
+        default:
+            assert(false);
     }
     return false;
 }
@@ -113,6 +117,8 @@ PT_AABB pt_shape_bounding_box(PT_Shape* shape) {
             case PT_SHAPE_PLANE:
                 shape->bounds = pt_plane_bounding_box(&shape->as.plane);
                 break;
+            default:
+                assert(false);
         }
         shape->flags &= ~PT_SHAPE_FLAG_AABB_DIRTY;
     }

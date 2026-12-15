@@ -9,6 +9,8 @@ PT_ColorSample pt_texture_sample(const PT_Texture* texture, const PT_HitRecord* 
             return pt_image_texture_sample(&texture->as.image, hit);
         case PT_TEXTURE_CUSTOM:
             return texture->as.custom.sample(texture->as.custom.params, hit);
+        default:
+            assert(false);
     }
     return (PT_ColorSample){PT_COLOR_BLACK, 1.0};
 }
@@ -52,6 +54,8 @@ PT_ColorSample pt_image_texture_sample(const PT_ImageTexture* texture, const PT_
             raw.rgb = (PT_Color){pixel[0] * inv, pixel[1] * inv, pixel[2] * inv};
             raw.alpha = pixel[3] * inv;
             break;
+        default:
+            assert(false);
     }
 
     return raw;

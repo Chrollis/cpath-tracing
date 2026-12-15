@@ -125,6 +125,13 @@ PT_AABB pt_aabb_merge(const PT_AABB* a, const PT_AABB* b) {
     return (PT_AABB){mn, mx};
 }
 
+PT_AABB pt_aabb_merge_point(const PT_AABB* aabb, PT_Vector3D point) {
+    assert(aabb != NULL);
+    PT_Vector3D mn = {fmin(aabb->mn.x, point.x), fmin(aabb->mn.y, point.y), fmin(aabb->mn.z, point.z)};
+    PT_Vector3D mx = {fmax(aabb->mn.x, point.x), fmax(aabb->mn.y, point.y), fmax(aabb->mn.z, point.z)};
+    return (PT_AABB){mn, mx};
+}
+
 PT_Ray pt_ray_create(PT_Vector3D ori, PT_Vector3D dir) {
     dir = pt_vector3d_unit(dir);
     PT_Vector3D inv_dir = {1.0 / dir.x, 1.0 / dir.y, 1.0 / dir.z};
