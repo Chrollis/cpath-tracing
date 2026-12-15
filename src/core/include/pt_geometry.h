@@ -24,13 +24,6 @@ typedef struct {
     PT_Vector3D tangent, bitangent;
 } PT_HitRecord;
 
-typedef struct {
-    uint32_t object_id;
-    double ior;
-    PT_Color transmission_color;
-    double absorption_strength;
-} PT_Medium;
-
 bool pt_aabb_hit_interval(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex);
 bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx);
 PT_AABB pt_aabb_merge(const PT_AABB* a, const PT_AABB* b);
