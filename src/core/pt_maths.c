@@ -137,7 +137,8 @@ PT_Vector4D pt_vector4d_unit(PT_Vector4D v) {
 }
 
 bool pt_vector4d_eq(PT_Vector4D a, PT_Vector4D b) {
-    return fabs(a.x - b.x) <= PT_EPS && fabs(a.y - b.y) <= PT_EPS && fabs(a.z - b.z) <= PT_EPS && fabs(a.w - b.w) <= PT_EPS;
+    return fabs(a.x - b.x) <= PT_EPS && fabs(a.y - b.y) <= PT_EPS && fabs(a.z - b.z) <= PT_EPS &&
+           fabs(a.w - b.w) <= PT_EPS;
 }
 
 PT_Vector4D pt_vector4d_from_euclidean(PT_Vector3D euclidean) {
@@ -262,16 +263,16 @@ PT_Vector3D pt_reflect(PT_Vector3D vector, PT_Vector3D normal) {
     return pt_vector3d_sub(vector, pt_vector3d_mul(normal, 2.0 * pt_vector3d_dot(vector, normal)));
 }
 
-bool pt_refract(PT_Vector3D vector, PT_Vector3D normal, double ni_over_nt, PT_Vector3D* refracted) {
+bool pt_refract(PT_Vector3D vector, PT_Vector3D normal, double eta, PT_Vector3D* refracted) {
     assert(refracted != NULL);
     double dt = pt_vector3d_dot(vector, normal);
-    double discriminant = 1.0 - ni_over_nt * ni_over_nt * (1.0 - dt * dt);
+    double discriminant = 1.0 - eta * eta * (1.0 - dt * dt);
     if (discriminant <= PT_EPS) {
         return false;
     }
 
     *refracted = pt_vector3d_sub(
-        pt_vector3d_mul(pt_vector3d_sub(vector, pt_vector3d_mul(normal, dt)), ni_over_nt),
+        pt_vector3d_mul(pt_vector3d_sub(vector, pt_vector3d_mul(normal, dt)), eta),
         pt_vector3d_mul(normal, sqrt(discriminant)));
     return true;
 }

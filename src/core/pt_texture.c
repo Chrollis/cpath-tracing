@@ -10,7 +10,7 @@ PT_ColorSample pt_texture_sample(const PT_Texture* texture, const PT_HitRecord* 
         case PT_TEXTURE_CUSTOM:
             return texture->as.custom.sample(texture->as.custom.params, hit);
     }
-    return (PT_ColorSample){(PT_Color){0.0, 0.0, 0.0}, 1.0};
+    return (PT_ColorSample){PT_COLOR_BLACK, 1.0};
 }
 
 PT_ColorSample pt_image_texture_sample(const PT_ImageTexture* texture, const PT_HitRecord* hit) {
@@ -31,7 +31,7 @@ PT_ColorSample pt_image_texture_sample(const PT_ImageTexture* texture, const PT_
     size_t index = ((size_t)y * texture->width + (size_t)x) * texture->channels;
     const uint8_t* pixel = &texture->pixels[index];
     double inv = 1.0 / 255.0;
-    PT_ColorSample raw = (PT_ColorSample){(PT_Color){0.0, 0.0, 0.0}, 1.0};
+    PT_ColorSample raw = (PT_ColorSample){PT_COLOR_BLACK, 1.0};
 
     switch (texture->channels) {
         case 1: {
@@ -57,24 +57,24 @@ PT_ColorSample pt_image_texture_sample(const PT_ImageTexture* texture, const PT_
     return raw;
 }
 
-PT_ColorSample pt_color_texture_sample(const PT_Texture* texture, const PT_HitRecord* hit, PT_ColorSpace color_space) {
+PT_ColorSample pt_color_texture_sample(const PT_ColorTexture* texture, const PT_HitRecord* hit) {
     assert(texture != NULL && hit != NULL);
-    PT_ColorSample raw = pt_texture_sample(texture, hit);
-    if (color_space == PT_COLOR_SPACE_SRGB) {
+    PT_ColorSample raw = pt_texture_sample(&texture->data, hit);
+    if (texture->color_space == PT_COLOR_SPACE_SRGB) {
         raw.rgb = pt_color_srgb_to_linear(raw.rgb);
     }
     return raw;
 }
 
-PT_Vector3D pt_normal_texture_sample(const PT_Texture* texture, const PT_HitRecord* hit, bool flip_y, double strength) {
+PT_Vector3D pt_normal_texture_sample(const PT_NormalTexture* texture, const PT_HitRecord* hit) {
     assert(texture != NULL && hit != NULL);
-    PT_ColorSample raw = pt_texture_sample(texture, hit);
+    PT_ColorSample raw = pt_texture_sample(&texture->data, hit);
     PT_Vector3D n = {raw.rgb.r * 2.0 - 1.0, raw.rgb.g * 2.0 - 1.0, raw.rgb.b * 2.0 - 1.0};
-    if (flip_y) {
+    if (texture->flip_y) {
         n.y = -n.y;
     }
-    n.x *= strength;
-    n.y *= strength;
+    n.x *= texture->strength;
+    n.y *= texture->strength;
     return pt_vector3d_unit(pt_vector3d_add(
         pt_vector3d_mul(hit->tangent, n.x),
         pt_vector3d_add(pt_vector3d_mul(hit->bitangent, n.y), pt_vector3d_mul(hit->normal, n.z))));

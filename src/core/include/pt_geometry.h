@@ -14,7 +14,9 @@ typedef struct {
     PT_Vector3D ori, dir, inv_dir;
 } PT_Ray;
 
-#define PT_HIT_FLAG_FRONT_FACE 0x00000001u
+#define PT_HIT_FLAG_FRONT_FACE 1u
+#define PT_HIT_FLAG_SOLID 2u
+
 typedef struct {
     double t, u, v;
     uint32_t material_index;
@@ -29,7 +31,7 @@ bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx);
 PT_AABB pt_aabb_merge(const PT_AABB* a, const PT_AABB* b);
 
 PT_Ray pt_ray_create(PT_Vector3D ori, PT_Vector3D dir);
+PT_Ray pt_ray_offset_create(PT_Vector3D ori, PT_Vector3D dir, double offset);
 PT_Vector3D pt_ray_at(PT_Ray ray, double t);
-PT_Ray pt_ray_offset(PT_Ray ray, double offset);
 
 #endif  // PT_GEOMETRY_H

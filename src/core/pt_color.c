@@ -3,6 +3,9 @@
 #include <math.h>
 #include "pt_maths.h"
 
+PT_Color PT_COLOR_WHITE = {1.0, 1.0, 1.0};
+PT_Color PT_COLOR_BLACK = {0.0, 0.0, 0.0};
+
 PT_Color pt_color_clamp(PT_Color c) {
     return (PT_Color){pt_clamp(c.r, 0.0, 1.0), pt_clamp(c.g, 0.0, 1.0), pt_clamp(c.b, 0.0, 1.0)};
 }

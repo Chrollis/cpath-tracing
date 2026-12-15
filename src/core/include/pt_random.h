@@ -23,6 +23,6 @@ double pt_xor_rng_rand_range(PT_XorRng* rng, double mn, double mx);
 PT_Vector3D pt_xor_rng_rand_in_unit_sphere(PT_XorRng* rng);
 PT_Vector3D pt_xor_rng_rand_on_unit_sphere(PT_XorRng* rng);
 PT_Vector3D pt_xor_rng_rand_on_hemisphere(PT_XorRng* rng, PT_Vector3D normal);
-PT_Vector3D pt_xor_rng_rand_cosine_direction(PT_XorRng* rng);
+PT_Vector3D pt_xor_rng_rand_cosine_direction(PT_XorRng* rng, PT_Vector3D normal);
 
 #endif  // PT_RANDOM_H

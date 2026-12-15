@@ -16,6 +16,8 @@ typedef struct {
     double radius;
 } PT_Sphere;
 
+PT_Sphere pt_sphere_create(PT_Vector3D center, double radius);
+
 typedef struct {
     PT_Vector3D v0, e1, e2;
     PT_Vector3D normal;
@@ -23,7 +25,8 @@ typedef struct {
     double det_uv;
 } PT_Triangle;
 
-PT_Triangle pt_triangle_create(PT_Vector3D v0, PT_Vector3D v1, PT_Vector3D v2, PT_Vector2D uv0, PT_Vector2D uv1, PT_Vector2D uv2);
+PT_Triangle pt_triangle_create(
+    PT_Vector3D v0, PT_Vector3D v1, PT_Vector3D v2, PT_Vector2D uv0, PT_Vector2D uv1, PT_Vector2D uv2);
 
 #define PT_PLANE_BOUNDING_BOX_HALF_SIZE 1e4
 
@@ -35,7 +38,8 @@ typedef struct {
 
 PT_Plane pt_plane_create(PT_Vector3D point, PT_Vector3D u_axis, PT_Vector3D v_axis, double u_scale, double v_scale);
 
-#define PT_SHAPE_FLAG_AABB_DIRTY 0x00000001u
+#define PT_SHAPE_FLAG_AABB_DIRTY 1u
+#define PT_SHAPE_FLAG_SOLID 2u
 
 typedef struct {
     PT_ShapeKind kind;
@@ -49,7 +53,7 @@ typedef struct {
     } as;
 } PT_Shape;
 
-PT_Shape pt_shape_sphere_create(PT_Vector3D center, double radius, uint32_t material_index);
+PT_Shape pt_shape_sphere_create(PT_Sphere sphere, uint32_t material_index);
 PT_Shape pt_shape_triangle_create(PT_Triangle triangle, uint32_t material_index);
 PT_Shape pt_shape_plane_create(PT_Plane plane, uint32_t material_index);
 

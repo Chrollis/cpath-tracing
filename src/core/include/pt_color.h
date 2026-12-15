@@ -5,6 +5,9 @@ typedef struct {
     double r, g, b;
 } PT_Color;
 
+extern PT_Color PT_COLOR_WHITE;
+extern PT_Color PT_COLOR_BLACK;
+
 PT_Color pt_color_clamp(PT_Color c);
 PT_Color pt_color_add(PT_Color a, PT_Color b);
 PT_Color pt_color_mul(PT_Color a, PT_Color b);

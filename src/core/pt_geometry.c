@@ -131,6 +131,12 @@ PT_Ray pt_ray_create(PT_Vector3D ori, PT_Vector3D dir) {
     return (PT_Ray){ori, dir, inv_dir};
 }
 
+PT_Ray pt_ray_offset_create(PT_Vector3D ori, PT_Vector3D dir, double offset) {
+    PT_Ray ray = pt_ray_create(ori, dir);
+    ray.ori = pt_vector3d_add(ray.ori, pt_vector3d_mul(ray.dir, offset));
+    return ray;
+}
+
 PT_Vector3D pt_ray_at(PT_Ray ray, double t) {
     return pt_vector3d_add(ray.ori, pt_vector3d_mul(ray.dir, t));
 }

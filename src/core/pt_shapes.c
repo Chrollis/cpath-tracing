@@ -2,7 +2,13 @@
 #include <assert.h>
 #include <math.h>
 
-PT_Triangle pt_triangle_create(PT_Vector3D v0, PT_Vector3D v1, PT_Vector3D v2, PT_Vector2D uv0, PT_Vector2D uv1, PT_Vector2D uv2) {
+PT_Sphere pt_sphere_create(PT_Vector3D center, double radius) {
+    assert(radius > PT_EPS);
+    return (PT_Sphere){center, radius};
+}
+
+PT_Triangle pt_triangle_create(
+    PT_Vector3D v0, PT_Vector3D v1, PT_Vector3D v2, PT_Vector2D uv0, PT_Vector2D uv1, PT_Vector2D uv2) {
     PT_Vector3D e1 = pt_vector3d_sub(v1, v0), e2 = pt_vector3d_sub(v2, v0);
     assert(pt_vector3d_dot(e1, e1) > PT_EPS && pt_vector3d_dot(e2, e2) > PT_EPS);
 
@@ -35,13 +41,11 @@ static void hit_set_face_normal(PT_HitRecord* rec, PT_Vector3D outward_normal, P
     }
 }
 
-PT_Shape pt_shape_sphere_create(PT_Vector3D center, double radius, uint32_t material_index) {
-    assert(radius > PT_EPS);
-
+PT_Shape pt_shape_sphere_create(PT_Sphere sphere, uint32_t material_index) {
     PT_Shape shape = {0};
     shape.kind = PT_SHAPE_SPHERE;
     shape.material_index = material_index;
-    shape.as.sphere = (PT_Sphere){center, radius};
+    shape.as.sphere = sphere;
     shape.bounds = pt_sphere_bounding_box(&shape.as.sphere);
     return shape;
 }
@@ -67,6 +71,11 @@ PT_Shape pt_shape_plane_create(PT_Plane plane, uint32_t material_index) {
 bool pt_shape_intersect(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec) {
     assert(shape != NULL && rec != NULL);
     rec->material_index = shape->material_index;
+    if (shape->flags & PT_SHAPE_FLAG_SOLID) {
+        rec->flags |= PT_HIT_FLAG_SOLID;
+    } else {
+        rec->flags &= ~PT_HIT_FLAG_SOLID;
+    }
     switch ((PT_ShapeKind)(shape->kind)) {
         case PT_SHAPE_SPHERE:
             return pt_sphere_intersect(&shape->as.sphere, ray, t_mn, t_mx, rec);
@@ -195,11 +204,12 @@ bool pt_triangle_intersect(const PT_Triangle* obj, PT_Ray ray, double t_mn, doub
         rec->bitangent = pt_vector3d_cross(rec->normal, rec->tangent);
         return true;
     }
-    PT_Vector3D tangent_raw =
-        pt_vector3d_div(pt_vector3d_sub(pt_vector3d_mul(obj->e1, obj->duv2.y), pt_vector3d_mul(obj->e2, obj->duv1.y)), obj->det_uv);
-    PT_Vector3D bitangent_raw =
-        pt_vector3d_div(pt_vector3d_sub(pt_vector3d_mul(obj->e2, obj->duv1.x), pt_vector3d_mul(obj->e1, obj->duv2.x)), obj->det_uv);
-    rec->tangent = pt_vector3d_sub(tangent_raw, pt_vector3d_mul(rec->normal, pt_vector3d_dot(rec->normal, tangent_raw)));
+    PT_Vector3D tangent_raw = pt_vector3d_div(
+        pt_vector3d_sub(pt_vector3d_mul(obj->e1, obj->duv2.y), pt_vector3d_mul(obj->e2, obj->duv1.y)), obj->det_uv);
+    PT_Vector3D bitangent_raw = pt_vector3d_div(
+        pt_vector3d_sub(pt_vector3d_mul(obj->e2, obj->duv1.x), pt_vector3d_mul(obj->e1, obj->duv2.x)), obj->det_uv);
+    rec->tangent =
+        pt_vector3d_sub(tangent_raw, pt_vector3d_mul(rec->normal, pt_vector3d_dot(rec->normal, tangent_raw)));
     rec->tangent = pt_vector3d_unit(rec->tangent);
     rec->bitangent = pt_vector3d_cross(rec->normal, rec->tangent);
     if (pt_vector3d_dot(rec->bitangent, bitangent_raw) < 0.0) {
@@ -267,6 +277,7 @@ bool pt_plane_any_hit(const PT_Plane* obj, PT_Ray ray, double t_mn, double t_mx)
 
 PT_AABB pt_plane_bounding_box(const PT_Plane* obj) {
     assert(obj != NULL);
-    PT_Vector3D delta = {PT_PLANE_BOUNDING_BOX_HALF_SIZE, PT_PLANE_BOUNDING_BOX_HALF_SIZE, PT_PLANE_BOUNDING_BOX_HALF_SIZE};
+    PT_Vector3D delta = {
+        PT_PLANE_BOUNDING_BOX_HALF_SIZE, PT_PLANE_BOUNDING_BOX_HALF_SIZE, PT_PLANE_BOUNDING_BOX_HALF_SIZE};
     return (PT_AABB){pt_vector3d_sub(obj->point, delta), pt_vector3d_add(obj->point, delta)};
 }

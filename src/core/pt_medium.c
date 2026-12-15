@@ -1,14 +1,14 @@
 #include "pt_medium.h"
 #include <assert.h>
 
-const PT_Medium PT_MEDIUM_AIR = {
+const PT_MediumEntry PT_MEDIUM_AIR = {
     .object_id = UINT32_MAX,
     .ior = 1.000292,
     .absorption = {0.0, 0.0, 0.0},
 };
 
 PT_MediumStack pt_medium_stack_create(size_t reserve_capacity) {
-    PT_List st = pt_list_create(0, NULL, sizeof(PT_Medium));
+    PT_List st = pt_list_create(0, NULL, sizeof(PT_MediumEntry));
     pt_list_reserve(&st, reserve_capacity);
     return (PT_MediumStack){st};
 }
@@ -34,20 +34,20 @@ size_t pt_medium_stack_size(const PT_MediumStack* self) {
     return self->items.size;
 }
 
-PT_Medium pt_medium_stack_top(PT_MediumStack* self) {
+PT_MediumEntry pt_medium_stack_top(PT_MediumStack* self) {
     assert(self != NULL);
     assert(!pt_medium_stack_empty(self));
-    return *(PT_Medium*)pt_list_back(&self->items);
+    return *(PT_MediumEntry*)pt_list_back(&self->items);
 }
 
-PT_Medium pt_medium_stack_below_top(PT_MediumStack* self) {
+PT_MediumEntry pt_medium_stack_below_top(PT_MediumStack* self) {
     assert(self != NULL && self->items.size >= 2);
-    return *(PT_Medium*)pt_list_get(&self->items, self->items.size - 2);
+    return *(PT_MediumEntry*)pt_list_get(&self->items, self->items.size - 2);
 }
 
-void pt_medium_stack_push(PT_MediumStack* self, PT_Medium medium) {
+void pt_medium_stack_push(PT_MediumStack* self, PT_MediumEntry entry) {
     assert(self != NULL);
-    pt_list_push_back(&self->items, &medium);
+    pt_list_push_back(&self->items, &entry);
 }
 
 void pt_medium_stack_pop(PT_MediumStack* self) {
@@ -59,12 +59,12 @@ void pt_medium_stack_pop(PT_MediumStack* self) {
 void pt_medium_stack_pop_matching(PT_MediumStack* self, uint32_t object_id) {
     assert(self != NULL);
     assert(!pt_medium_stack_empty(self));
-    PT_Medium top = pt_medium_stack_top(self);
+    PT_MediumEntry top = pt_medium_stack_top(self);
     assert(top.object_id == object_id);
     pt_list_pop_back(&self->items);
 }
 
-PT_Medium pt_medium_stack_current(PT_MediumStack* self) {
+PT_MediumEntry pt_medium_stack_current(PT_MediumStack* self) {
     assert(self != NULL);
     if (pt_medium_stack_empty(self)) {
         return PT_MEDIUM_AIR;
