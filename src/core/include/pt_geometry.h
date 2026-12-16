@@ -5,19 +5,19 @@
 #include "pt_color.h"
 #include "pt_maths.h"
 
-typedef struct {
+typedef struct PT_AABB {
     PT_Vector3D mn, mx;
 } PT_AABB;
 
 #define PT_RAY_OFFSET 1e-5
-typedef struct {
+typedef struct PT_Ray {
     PT_Vector3D ori, dir, inv_dir;
 } PT_Ray;
 
 #define PT_HIT_FLAG_FRONT_FACE 1u
 #define PT_HIT_FLAG_SOLID 2u
 
-typedef struct {
+typedef struct PT_HitRecord {
     double t, u, v;
     uint32_t material_index;
     uint32_t flags;
@@ -26,8 +26,8 @@ typedef struct {
     PT_Vector3D tangent, bitangent;
 } PT_HitRecord;
 
-bool pt_aabb_hit_interval(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex);
-bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx);
+bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex);
+bool pt_aabb_any_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx);
 PT_AABB pt_aabb_merge(const PT_AABB* a, const PT_AABB* b);
 PT_AABB pt_aabb_merge_point(const PT_AABB* aabb, PT_Vector3D point);
 

@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
+typedef struct PT_List {
     uint8_t* data;
     size_t size;
     size_t capacity;
@@ -23,6 +23,7 @@ void pt_list_reserve(PT_List* self, size_t n);
 void* pt_list_front(PT_List* self);
 void* pt_list_back(PT_List* self);
 void* pt_list_get(PT_List* self, size_t index);
+const void* pt_list_get_const(const PT_List* self, size_t index);
 
 void pt_list_push_back(PT_List* self, const void* val);
 void pt_list_pop_back(PT_List* self);

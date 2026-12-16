@@ -90,6 +90,11 @@ void* pt_list_get(PT_List* self, size_t index) {
     return self->data + index * self->elem_size;
 }
 
+const void* pt_list_get_const(const PT_List* self, size_t index) {
+    assert(self != NULL && self->size > index);
+    return self->data + index * self->elem_size;
+}
+
 void pt_list_push_back(PT_List* self, const void* val) {
     assert(self != NULL && val != NULL);
     assert(self->size < pt_list_max_size(self));

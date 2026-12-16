@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <math.h>
 
-bool pt_aabb_hit_interval(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex) {
+bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex) {
     assert(aabb != NULL && t_en != NULL && t_ex != NULL);
     double t0 = t_mn, t1 = t_mx;
     {
@@ -61,7 +61,7 @@ bool pt_aabb_hit_interval(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t
     return true;
 }
 
-bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx) {
+bool pt_aabb_any_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx) {
     assert(aabb != NULL);
     double t0 = t_mn, t1 = t_mx;
     {

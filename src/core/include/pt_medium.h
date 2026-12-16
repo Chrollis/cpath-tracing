@@ -5,13 +5,13 @@
 #include "pt_color.h"
 #include "pt_list.h"
 
-typedef struct {
+typedef struct PT_MediumEntry {
     uint32_t object_id;
     double ior;
     PT_Color absorption;
 } PT_MediumEntry;
 
-typedef struct {
+typedef struct PT_MediumStack {
     PT_List items;
 } PT_MediumStack;
 

@@ -9,13 +9,13 @@
 #include "pt_random.h"
 #include "pt_texture.h"
 
-typedef struct {
+typedef struct PT_PBRProperties {
     double transmission, ior;
     double metallic, roughness, thickness;
     PT_Color absorption;
 } PT_PBRProperties;
 
-typedef struct {
+typedef struct PT_PBRMaterial {
     PT_Color base_color, emission_color;
     double opacity, emission_strength;
     PT_PBRProperties properties;
@@ -46,7 +46,7 @@ typedef enum {
     PT_PBR_EVENT_PASS_THROUGH,
 } PT_PBREventKind;
 
-typedef struct {
+typedef struct PT_PBRScatterResult {
     PT_Ray outgoing;
     PT_Color attenuation;
     PT_PBREventKind event;

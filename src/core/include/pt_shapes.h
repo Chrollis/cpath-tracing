@@ -11,14 +11,14 @@ typedef enum {
     PT_SHAPE_PLANE = 2,
 } PT_ShapeKind;
 
-typedef struct {
+typedef struct PT_Sphere {
     PT_Vector3D center;
     double radius;
 } PT_Sphere;
 
 PT_Sphere pt_sphere_create(PT_Vector3D center, double radius);
 
-typedef struct {
+typedef struct PT_Triangle {
     PT_Vector3D v0, e1, e2;
     PT_Vector3D normal;
     PT_Vector2D uv0, duv1, duv2;
@@ -30,7 +30,7 @@ PT_Triangle pt_triangle_create(
 
 #define PT_PLANE_BOUNDING_BOX_HALF_SIZE 1e4
 
-typedef struct {
+typedef struct PT_Plane {
     PT_Vector3D point, normal;
     PT_Vector3D u_axis, v_axis;
     double u_scale, v_scale;
@@ -41,12 +41,12 @@ PT_Plane pt_plane_create(PT_Vector3D point, PT_Vector3D u_axis, PT_Vector3D v_ax
 #define PT_SHAPE_FLAG_AABB_DIRTY 1u
 #define PT_SHAPE_FLAG_SOLID 2u
 
-typedef struct {
+typedef struct PT_Shape {
     PT_ShapeKind kind;
     uint32_t flags;
     uint32_t material_index;
     PT_AABB bounds;
-    union {
+    union PT_ShapeUnion {
         PT_Sphere sphere;
         PT_Triangle triangle;
         PT_Plane plane;

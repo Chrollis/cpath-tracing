@@ -1,7 +1,7 @@
 #ifndef PT_COLOR_H
 #define PT_COLOR_H
 
-typedef struct {
+typedef struct PT_Color {
     double r, g, b;
 } PT_Color;
 
@@ -17,7 +17,7 @@ PT_Color pt_color_gamma(PT_Color c, double gamma);
 double pt_color_luminance(PT_Color c);
 PT_Color pt_color_tonemap(PT_Color c);
 
-typedef struct {
+typedef struct PT_ColorSample {
     PT_Color rgb;
     double alpha;
 } PT_ColorSample;

@@ -4,7 +4,7 @@
 #include <stdint.h>
 #include "pt_maths.h"
 
-typedef struct {
+typedef struct PT_XorRng {
     uint32_t x;
     uint32_t y;
     uint32_t z;

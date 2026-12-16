@@ -6,25 +6,25 @@
 #define PT_EPS 1e-8
 #define PT_PI 3.14159265358979323846
 
-typedef struct {
+typedef struct PT_Vector2D {
     double x;
     double y;
 } PT_Vector2D;
 
-typedef struct {
+typedef struct PT_Vector3D {
     double x;
     double y;
     double z;
 } PT_Vector3D;
 
-typedef struct {
+typedef struct PT_Vector4D {
     double x;
     double y;
     double z;
     double w;
 } PT_Vector4D;
 
-typedef struct {
+typedef struct PT_Matrix4D {
     double data[16];
 } PT_Matrix4D;
 
