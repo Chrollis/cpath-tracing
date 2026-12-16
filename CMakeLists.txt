@@ -39,4 +39,12 @@ if(BUILD_TESTING)
     add_executable(test_list tests/test_list.c)
     target_link_libraries(test_list PRIVATE cpath_core)
     add_test(NAME test_list COMMAND test_list)
+
+    add_executable(test_uss tests/test_uss.c)
+    target_link_libraries(test_uss PRIVATE cpath_core)
+    add_test(NAME test_uss COMMAND test_uss)
+
+    add_executable(test_scene tests/test_scene.c)
+    target_link_libraries(test_scene PRIVATE cpath_core)
+    add_test(NAME test_scene COMMAND test_scene)
 endif()

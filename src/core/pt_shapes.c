@@ -46,7 +46,6 @@ PT_Shape pt_shape_sphere_create(PT_Sphere sphere, uint32_t material_index) {
     shape.kind = PT_SHAPE_SPHERE;
     shape.material_index = material_index;
     shape.as.sphere = sphere;
-    shape.bounds = pt_sphere_bounding_box(&shape.as.sphere);
     return shape;
 }
 
@@ -55,7 +54,6 @@ PT_Shape pt_shape_triangle_create(PT_Triangle triangle, uint32_t material_index)
     shape.kind = PT_SHAPE_TRIANGLE;
     shape.material_index = material_index;
     shape.as.triangle = triangle;
-    shape.bounds = pt_triangle_bounding_box(&shape.as.triangle);
     return shape;
 }
 
@@ -64,7 +62,6 @@ PT_Shape pt_shape_plane_create(PT_Plane plane, uint32_t material_index) {
     shape.kind = PT_SHAPE_PLANE;
     shape.material_index = material_index;
     shape.as.plane = plane;
-    shape.bounds = pt_plane_bounding_box(&shape.as.plane);
     return shape;
 }
 
@@ -104,25 +101,19 @@ bool pt_shape_any_hit(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_m
     return false;
 }
 
-PT_AABB pt_shape_bounding_box(PT_Shape* shape) {
+PT_AABB pt_shape_bounding_box(const PT_Shape* shape) {
     assert(shape != NULL);
-    if (shape->flags & PT_SHAPE_FLAG_AABB_DIRTY) {
-        switch ((PT_ShapeKind)(shape->kind)) {
-            case PT_SHAPE_SPHERE:
-                shape->bounds = pt_sphere_bounding_box(&shape->as.sphere);
-                break;
-            case PT_SHAPE_TRIANGLE:
-                shape->bounds = pt_triangle_bounding_box(&shape->as.triangle);
-                break;
-            case PT_SHAPE_PLANE:
-                shape->bounds = pt_plane_bounding_box(&shape->as.plane);
-                break;
-            default:
-                assert(false);
-        }
-        shape->flags &= ~PT_SHAPE_FLAG_AABB_DIRTY;
+    switch ((PT_ShapeKind)(shape->kind)) {
+        case PT_SHAPE_SPHERE:
+            return pt_sphere_bounding_box(&shape->as.sphere);
+        case PT_SHAPE_TRIANGLE:
+            return pt_triangle_bounding_box(&shape->as.triangle);
+        case PT_SHAPE_PLANE:
+            return pt_plane_bounding_box(&shape->as.plane);
+        default:
+            assert(false);
     }
-    return shape->bounds;
+    return (PT_AABB){0};
 }
 
 bool pt_sphere_intersect(const PT_Sphere* obj, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec) {

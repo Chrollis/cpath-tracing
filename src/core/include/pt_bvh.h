@@ -17,7 +17,7 @@ typedef struct PT_BVH {
     size_t leaf_size;
 } PT_BVH;
 
-PT_BVH pt_bvh_create(PT_List* objects, size_t leaf_size);
+PT_BVH pt_bvh_create(const PT_List* objects, size_t leaf_size);
 void pt_bvh_destroy(PT_BVH* self);
 bool pt_bvh_intersect(
     const PT_BVH* self,

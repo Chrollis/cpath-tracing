@@ -4,8 +4,8 @@
 #include <stdlib.h>
 #include "pt_shapes.h"
 
-PT_USS pt_uss_create(PT_List* objects, const PT_AABB* box, size_t nx, size_t ny, size_t nz) {
-    assert(objects != NULL && box != NULL);
+PT_USS pt_uss_create(const PT_List* objects, size_t nx, size_t ny, size_t nz) {
+    assert(objects != NULL);
     assert(nx != 0 && ny != 0 && nz != 0);
     assert(nx <= SIZE_MAX / ny);
     size_t xy = nx * ny;
@@ -18,40 +18,44 @@ PT_USS pt_uss_create(PT_List* objects, const PT_AABB* box, size_t nx, size_t ny,
     uss.ny = ny;
     uss.nz = nz;
     uss.cell_count = cell_count;
-    uss.bounds = *box;
 
-    PT_Vector3D diag = pt_vector3d_sub(box->mx, box->mn);
-    assert(diag.x > 0.0 && diag.y > 0.0 && diag.z > 0.0);
+    if (objects->size == 0) return uss;
+
+    PT_AABB bounds = pt_shape_bounding_box((const PT_Shape*)pt_list_get_const(objects, 0));
+    for (size_t i = 1; i < objects->size; ++i) {
+        const PT_Shape* obj = (const PT_Shape*)pt_list_get_const(objects, i);
+        PT_AABB shape_bounds = pt_shape_bounding_box(obj);
+        bounds = pt_aabb_merge(&bounds, &shape_bounds);
+    }
+
+    PT_Vector3D diag = pt_vector3d_sub(bounds.mx, bounds.mn);
+    double max_extent = fmax(diag.x, fmax(diag.y, diag.z));
+    double padding = fmax(max_extent * 1e-4, 1e-6);
+    PT_Vector3D expansion = {padding, padding, padding};
+
+    uss.bounds.mn = pt_vector3d_sub(bounds.mn, expansion);
+    uss.bounds.mx = pt_vector3d_add(bounds.mx, expansion);
+    diag = pt_vector3d_sub(uss.bounds.mx, uss.bounds.mn);
+
     uss.step = (PT_Vector3D){diag.x / nx, diag.y / ny, diag.z / nz};
     uss.inv_step = (PT_Vector3D){1.0 / uss.step.x, 1.0 / uss.step.y, 1.0 / uss.step.z};
 
-    if (objects->size == 0) return uss;
     uss.cells = (PT_USSCell*)calloc(cell_count, sizeof(PT_USSCell));
     assert(uss.cells != NULL);
     for (size_t i = 0; i < cell_count; ++i) {
         uss.cells[i].indices = pt_list_create(0, NULL, sizeof(size_t));
     }
 
-    PT_AABB all_box = pt_shape_bounding_box((PT_Shape*)pt_list_front(objects));
-    for (size_t i = 1; i < objects->size; ++i) {
-        PT_Shape* obj = (PT_Shape*)pt_list_get(objects, i);
-        PT_AABB b = pt_shape_bounding_box(obj);
-        all_box = pt_aabb_merge(&all_box, &b);
-    }
-    assert(all_box.mn.x >= box->mn.x && all_box.mx.x <= box->mx.x);
-    assert(all_box.mn.y >= box->mn.y && all_box.mx.y <= box->mx.y);
-    assert(all_box.mn.z >= box->mn.z && all_box.mx.z <= box->mx.z);
-
     for (size_t i = 0; i < objects->size; ++i) {
-        PT_Shape* obj = (PT_Shape*)pt_list_get(objects, i);
+        const PT_Shape* obj = (const PT_Shape*)pt_list_get_const(objects, i);
         PT_AABB b = pt_shape_bounding_box(obj);
 
-        double dx0 = (b.mn.x - box->mn.x) * uss.inv_step.x;
-        double dx1 = (b.mx.x - box->mn.x) * uss.inv_step.x;
-        double dy0 = (b.mn.y - box->mn.y) * uss.inv_step.y;
-        double dy1 = (b.mx.y - box->mn.y) * uss.inv_step.y;
-        double dz0 = (b.mn.z - box->mn.z) * uss.inv_step.z;
-        double dz1 = (b.mx.z - box->mn.z) * uss.inv_step.z;
+        double dx0 = (b.mn.x - uss.bounds.mn.x) * uss.inv_step.x;
+        double dx1 = (b.mx.x - uss.bounds.mn.x) * uss.inv_step.x;
+        double dy0 = (b.mn.y - uss.bounds.mn.y) * uss.inv_step.y;
+        double dy1 = (b.mx.y - uss.bounds.mn.y) * uss.inv_step.y;
+        double dz0 = (b.mn.z - uss.bounds.mn.z) * uss.inv_step.z;
+        double dz1 = (b.mx.z - uss.bounds.mn.z) * uss.inv_step.z;
 
         size_t ix0 = (size_t)floor(pt_clamp(dx0, 0.0, nx - 1.0)), ix1 = (size_t)floor(pt_clamp(dx1, 0.0, nx - 1.0));
         size_t iy0 = (size_t)floor(pt_clamp(dy0, 0.0, ny - 1.0)), iy1 = (size_t)floor(pt_clamp(dy1, 0.0, ny - 1.0));

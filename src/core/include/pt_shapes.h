@@ -38,14 +38,12 @@ typedef struct PT_Plane {
 
 PT_Plane pt_plane_create(PT_Vector3D point, PT_Vector3D u_axis, PT_Vector3D v_axis, double u_scale, double v_scale);
 
-#define PT_SHAPE_FLAG_AABB_DIRTY 1u
-#define PT_SHAPE_FLAG_SOLID 2u
+#define PT_SHAPE_FLAG_SOLID 1u
 
 typedef struct PT_Shape {
     PT_ShapeKind kind;
     uint32_t flags;
     uint32_t material_index;
-    PT_AABB bounds;
     union PT_ShapeUnion {
         PT_Sphere sphere;
         PT_Triangle triangle;
@@ -59,7 +57,7 @@ PT_Shape pt_shape_plane_create(PT_Plane plane, uint32_t material_index);
 
 bool pt_shape_intersect(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec);
 bool pt_shape_any_hit(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_mx);
-PT_AABB pt_shape_bounding_box(PT_Shape* shape);
+PT_AABB pt_shape_bounding_box(const PT_Shape* shape);
 
 bool pt_sphere_intersect(const PT_Sphere* obj, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec);
 bool pt_sphere_any_hit(const PT_Sphere* obj, PT_Ray ray, double t_mn, double t_mx);

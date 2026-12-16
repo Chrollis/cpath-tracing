@@ -18,7 +18,7 @@ typedef struct PT_USS {
     PT_Vector3D step, inv_step;
 } PT_USS;
 
-PT_USS pt_uss_create(PT_List* objects, const PT_AABB* box, size_t nx, size_t ny, size_t nz);
+PT_USS pt_uss_create(const PT_List* objects, size_t nx, size_t ny, size_t nz);
 void pt_uss_destroy(PT_USS* self);
 bool pt_uss_intersect(
     const PT_USS* self, const PT_List* objects, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec);

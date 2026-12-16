@@ -104,7 +104,7 @@ static PT_BVHNode* pt_bvh_node_create(
     return node;
 }
 
-PT_BVH pt_bvh_create(PT_List* objects, size_t leaf_size) {
+PT_BVH pt_bvh_create(const PT_List* objects, size_t leaf_size) {
     assert(objects != NULL);
     assert(objects->elem_size == sizeof(PT_Shape));
     assert(leaf_size > 0);
@@ -121,7 +121,7 @@ PT_BVH pt_bvh_create(PT_List* objects, size_t leaf_size) {
     assert(primitives != NULL && bvh.indices != NULL);
 
     for (size_t i = 0; i < objects->size; ++i) {
-        PT_Shape* shape = (PT_Shape*)pt_list_get(objects, i);
+        const PT_Shape* shape = (const PT_Shape*)pt_list_get_const(objects, i);
         PT_AABB bounds = pt_shape_bounding_box(shape);
         PT_Vector3D center = pt_vector3d_mul(pt_vector3d_add(bounds.mn, bounds.mx), 0.5);
         primitives[i] = (PT_BVHPrimitive){bounds, center};
