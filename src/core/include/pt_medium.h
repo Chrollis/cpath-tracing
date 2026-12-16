@@ -3,10 +3,11 @@
 
 #include <stdint.h>
 #include "pt_color.h"
+#include "pt_geometry.h"
 #include "pt_list.h"
 
 typedef struct PT_MediumEntry {
-    uint32_t object_id;
+    PT_ObjectId object_id;
     double ior;
     PT_Color absorption;
 } PT_MediumEntry;
@@ -28,7 +29,7 @@ PT_MediumEntry pt_medium_stack_below_top(PT_MediumStack* self);
 
 void pt_medium_stack_push(PT_MediumStack* self, PT_MediumEntry entry);
 void pt_medium_stack_pop(PT_MediumStack* self);
-void pt_medium_stack_pop_matching(PT_MediumStack* self, uint32_t object_id);
+void pt_medium_stack_pop_matching(PT_MediumStack* self, PT_ObjectId object_id);
 
 PT_MediumEntry pt_medium_stack_current(PT_MediumStack* self);
 double pt_medium_stack_current_ior(PT_MediumStack* self);

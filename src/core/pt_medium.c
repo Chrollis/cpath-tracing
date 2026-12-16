@@ -2,7 +2,7 @@
 #include <assert.h>
 
 const PT_MediumEntry PT_MEDIUM_AIR = {
-    .object_id = UINT32_MAX,
+    .object_id = PT_OBJECT_ID_INVALID,
     .ior = 1.000292,
     .absorption = {0.0, 0.0, 0.0},
 };
@@ -56,7 +56,7 @@ void pt_medium_stack_pop(PT_MediumStack* self) {
     pt_list_pop_back(&self->items);
 }
 
-void pt_medium_stack_pop_matching(PT_MediumStack* self, uint32_t object_id) {
+void pt_medium_stack_pop_matching(PT_MediumStack* self, PT_ObjectId object_id) {
     assert(self != NULL);
     assert(!pt_medium_stack_empty(self));
     PT_MediumEntry top = pt_medium_stack_top(self);

@@ -4,8 +4,8 @@
 #include <stdlib.h>
 #include "pt_shapes.h"
 
-PT_USS pt_uss_create(const PT_List* objects, size_t nx, size_t ny, size_t nz) {
-    assert(objects != NULL);
+PT_USS pt_uss_create(PT_Shape* const* slots, size_t slot_count, size_t nx, size_t ny, size_t nz) {
+    assert(slots != NULL || slot_count == 0);
     assert(nx != 0 && ny != 0 && nz != 0);
     assert(nx <= SIZE_MAX / ny);
     size_t xy = nx * ny;
@@ -19,14 +19,20 @@ PT_USS pt_uss_create(const PT_List* objects, size_t nx, size_t ny, size_t nz) {
     uss.nz = nz;
     uss.cell_count = cell_count;
 
-    if (objects->size == 0) return uss;
-
-    PT_AABB bounds = pt_shape_bounding_box((const PT_Shape*)pt_list_get_const(objects, 0));
-    for (size_t i = 1; i < objects->size; ++i) {
-        const PT_Shape* obj = (const PT_Shape*)pt_list_get_const(objects, i);
-        PT_AABB shape_bounds = pt_shape_bounding_box(obj);
-        bounds = pt_aabb_merge(&bounds, &shape_bounds);
+    bool found = false;
+    PT_AABB bounds = {0};
+    for (size_t i = 0; i < slot_count; ++i) {
+        const PT_Shape* shape = slots[i];
+        if (shape == NULL) continue;
+        PT_AABB shape_bounds = pt_shape_bounding_box(shape);
+        if (!found) {
+            bounds = shape_bounds;
+            found = true;
+        } else {
+            bounds = pt_aabb_merge(&bounds, &shape_bounds);
+        }
     }
+    if (!found) return uss;
 
     PT_Vector3D diag = pt_vector3d_sub(bounds.mx, bounds.mn);
     double max_extent = fmax(diag.x, fmax(diag.y, diag.z));
@@ -46,9 +52,10 @@ PT_USS pt_uss_create(const PT_List* objects, size_t nx, size_t ny, size_t nz) {
         uss.cells[i].indices = pt_list_create(0, NULL, sizeof(size_t));
     }
 
-    for (size_t i = 0; i < objects->size; ++i) {
-        const PT_Shape* obj = (const PT_Shape*)pt_list_get_const(objects, i);
-        PT_AABB b = pt_shape_bounding_box(obj);
+    for (size_t i = 0; i < slot_count; ++i) {
+        const PT_Shape* shape = slots[i];
+        if (shape == NULL) continue;
+        PT_AABB b = pt_shape_bounding_box(shape);
 
         double dx0 = (b.mn.x - uss.bounds.mn.x) * uss.inv_step.x;
         double dx1 = (b.mx.x - uss.bounds.mn.x) * uss.inv_step.x;
@@ -81,8 +88,14 @@ void pt_uss_destroy(PT_USS* self) {
 }
 
 bool pt_uss_intersect(
-    const PT_USS* self, const PT_List* objects, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec) {
-    assert(self != NULL && objects != NULL && rec != NULL);
+    const PT_USS* self,
+    PT_Shape* const* slots,
+    size_t slot_count,
+    PT_Ray ray,
+    double t_mn,
+    double t_mx,
+    PT_HitRecord* rec) {
+    assert(self != NULL && slots != NULL && rec != NULL);
     if (self->cells == NULL) return false;
     double t_en, t_ex;
     if (!pt_aabb_hit(&self->bounds, ray, t_mn, t_mx, &t_en, &t_ex)) {
@@ -112,7 +125,11 @@ bool pt_uss_intersect(
         for (size_t i = 0; i < cell_indices->size; ++i) {
             PT_HitRecord candidate = {0};
             size_t obj_index = *(const size_t*)pt_list_get_const(cell_indices, i);
-            const PT_Shape* obj = (const PT_Shape*)pt_list_get_const(objects, obj_index);
+            assert(obj_index < slot_count);
+            if (obj_index >= slot_count) continue;
+            const PT_Shape* obj = slots[obj_index];
+            if (obj == NULL) continue;
+            candidate.object_id = (PT_ObjectId)obj_index;
             if (pt_shape_intersect(obj, ray, shape_t_min, shape_t_max, &candidate)) {
                 if (candidate.t < closest_so_far) {
                     closest_so_far = candidate.t;
@@ -154,8 +171,14 @@ bool pt_uss_intersect(
     return hit;
 }
 
-bool pt_uss_any_hit(const PT_USS* self, const PT_List* objects, PT_Ray ray, double t_mn, double t_mx) {
-    assert(self != NULL && objects != NULL);
+bool pt_uss_any_hit(
+    const PT_USS* self,
+    PT_Shape* const* slots,
+    size_t slot_count,
+    PT_Ray ray,
+    double t_mn,
+    double t_mx) {
+    assert(self != NULL && slots != NULL);
     if (self->cells == NULL) return false;
     double t_en, t_ex;
     if (!pt_aabb_hit(&self->bounds, ray, t_mn, t_mx, &t_en, &t_ex)) {
@@ -182,8 +205,10 @@ bool pt_uss_any_hit(const PT_USS* self, const PT_List* objects, PT_Ray ray, doub
         PT_List* cell_indices = &self->cells[ix + self->nx * (iy + self->ny * iz)].indices;
         for (size_t i = 0; i < cell_indices->size; ++i) {
             size_t obj_index = *(const size_t*)pt_list_get_const(cell_indices, i);
-
-            const PT_Shape* obj = (const PT_Shape*)pt_list_get_const(objects, obj_index);
+            assert(obj_index < slot_count);
+            if (obj_index >= slot_count) continue;
+            const PT_Shape* obj = slots[obj_index];
+            if (obj == NULL) continue;
 
             if (shape_t_min <= shape_t_max && pt_shape_any_hit(obj, ray, shape_t_min, shape_t_max)) {
                 return true;

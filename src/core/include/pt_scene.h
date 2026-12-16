@@ -1,6 +1,7 @@
 #ifndef PT_SCENE_H
 #define PT_SCENE_H
 
+#include <stddef.h>
 #include <stdint.h>
 #include "pt_bvh.h"
 #include "pt_shapes.h"
@@ -13,6 +14,10 @@ typedef enum {
 
 #define PT_SCENE_FLAG_DIRTY 1u
 
+#define PT_SCENE_OBJECT_MAX_SIZE 1024
+#define PT_SCENE_PLANE_MAX_SIZE 128
+#define PT_SCENE_SLOT_MAX_SIZE (PT_SCENE_OBJECT_MAX_SIZE + PT_SCENE_PLANE_MAX_SIZE)
+
 typedef struct PT_SceneAccelParams {
     size_t bvh_leaf_size;
     size_t uss_nx, uss_ny, uss_nz;
@@ -22,7 +27,10 @@ typedef struct PT_Scene {
     PT_SceneKind kind;
     uint32_t flags;
 
-    PT_List objects, planes;
+    PT_Shape* slots[PT_SCENE_SLOT_MAX_SIZE];
+    size_t object_count, plane_count;
+    size_t next_object_slot, next_plane_slot;
+
     PT_SceneAccelParams params;
     union PT_SceneAccel {
         PT_BVH bvh;
@@ -38,9 +46,9 @@ void pt_scene_set_accel(PT_Scene* self, PT_SceneKind kind, PT_SceneAccelParams p
 bool pt_scene_intersect(const PT_Scene* self, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec);
 bool pt_scene_any_hit(const PT_Scene* self, PT_Ray ray, double t_mn, double t_mx);
 
-void pt_scene_add_object(PT_Scene* self, const PT_Shape* obj);
-void pt_scene_add_plane(PT_Scene* self, const PT_Shape* pln);
-void pt_scene_remove_object(PT_Scene* self, size_t pos);
-void pt_scene_remove_plane(PT_Scene* self, size_t pos);
+PT_ObjectId pt_scene_add_object(PT_Scene* self, const PT_Shape* obj);
+PT_ObjectId pt_scene_add_plane(PT_Scene* self, const PT_Shape* pln);
+const PT_Shape* pt_scene_get(const PT_Scene* self, PT_ObjectId id);
+bool pt_scene_remove(PT_Scene* self, PT_ObjectId id);
 
 #endif  // PT_SCENE_H

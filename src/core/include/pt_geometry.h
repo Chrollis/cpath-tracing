@@ -14,6 +14,10 @@ typedef struct PT_Ray {
     PT_Vector3D ori, dir, inv_dir;
 } PT_Ray;
 
+typedef uint64_t PT_ObjectId;
+
+#define PT_OBJECT_ID_INVALID UINT64_MAX
+
 #define PT_HIT_FLAG_FRONT_FACE 1u
 #define PT_HIT_FLAG_SOLID 2u
 
@@ -24,6 +28,7 @@ typedef struct PT_HitRecord {
 
     PT_Vector3D point, normal;
     PT_Vector3D tangent, bitangent;
+    PT_ObjectId object_id;
 } PT_HitRecord;
 
 bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex);
