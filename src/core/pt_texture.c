@@ -80,6 +80,6 @@ PT_Vector3D pt_normal_texture_sample(const PT_NormalTexture* texture, const PT_H
     n.x *= texture->strength;
     n.y *= texture->strength;
     return pt_vector3d_unit(pt_vector3d_add(
-        pt_vector3d_mul(hit->tangent, n.x),
-        pt_vector3d_add(pt_vector3d_mul(hit->bitangent, n.y), pt_vector3d_mul(hit->normal, n.z))));
+        pt_vector3d_mul(hit->tbn.tangent, n.x),
+        pt_vector3d_add(pt_vector3d_mul(hit->tbn.bitangent, n.y), pt_vector3d_mul(hit->tbn.normal, n.z))));
 }

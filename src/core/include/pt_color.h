@@ -1,17 +1,20 @@
 #ifndef PT_COLOR_H
 #define PT_COLOR_H
 
+#include <stdbool.h>
+
 typedef struct PT_Color {
     double r, g, b;
 } PT_Color;
 
-extern PT_Color PT_COLOR_WHITE;
-extern PT_Color PT_COLOR_BLACK;
+extern const PT_Color PT_COLOR_WHITE;
+extern const PT_Color PT_COLOR_BLACK;
 
 PT_Color pt_color_clamp(PT_Color c);
 PT_Color pt_color_add(PT_Color a, PT_Color b);
 PT_Color pt_color_cw_mul(PT_Color a, PT_Color b);
 PT_Color pt_color_mul(PT_Color c, double scalar);
+bool pt_color_eq(PT_Color a, PT_Color b);
 PT_Color pt_color_lerp(PT_Color a, PT_Color b, double t);
 PT_Color pt_color_gamma(PT_Color c, double gamma);
 double pt_color_luminance(PT_Color c);

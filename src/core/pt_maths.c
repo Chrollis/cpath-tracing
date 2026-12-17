@@ -259,8 +259,12 @@ bool pt_matrix4d_eq(const PT_Matrix4D* a, const PT_Matrix4D* b) {
     return true;
 }
 
-PT_Vector3D pt_reflect(PT_Vector3D vector, PT_Vector3D normal) {
-    return pt_vector3d_sub(vector, pt_vector3d_mul(normal, 2.0 * pt_vector3d_dot(vector, normal)));
+PT_Vector3D pt_reflect(PT_Vector3D incoming, PT_Vector3D normal) {
+    return pt_vector3d_sub(incoming, pt_vector3d_mul(normal, 2.0 * pt_vector3d_dot(incoming, normal)));
+}
+
+PT_Vector3D pt_reflect_view(PT_Vector3D view_dir, PT_Vector3D normal) {
+    return pt_vector3d_sub(pt_vector3d_mul(normal, 2.0 * pt_vector3d_dot(view_dir, normal)), view_dir);
 }
 
 bool pt_refract(PT_Vector3D vector, PT_Vector3D normal, double eta, PT_Vector3D* refracted) {

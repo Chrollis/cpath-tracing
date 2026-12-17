@@ -51,4 +51,8 @@ if(BUILD_TESTING)
     add_executable(test_assets tests/test_assets.c)
     target_link_libraries(test_assets PRIVATE cpath_core)
     add_test(NAME test_assets COMMAND test_assets)
+
+    add_executable(test_pbr tests/test_pbr.c)
+    target_link_libraries(test_pbr PRIVATE cpath_core)
+    add_test(NAME test_pbr COMMAND test_pbr)
 endif()

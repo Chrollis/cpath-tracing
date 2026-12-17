@@ -74,7 +74,8 @@ PT_Matrix4D pt_matrix4d_transform_mat(const PT_Matrix4D* a, const PT_Matrix4D* b
 PT_Vector4D pt_matrix4d_transform_vec(const PT_Matrix4D* matrix, PT_Vector4D vector);
 bool pt_matrix4d_eq(const PT_Matrix4D* a, const PT_Matrix4D* b);
 
-PT_Vector3D pt_reflect(PT_Vector3D vector, PT_Vector3D normal);
+PT_Vector3D pt_reflect(PT_Vector3D incoming, PT_Vector3D normal);
+PT_Vector3D pt_reflect_view(PT_Vector3D view_dir, PT_Vector3D normal);
 bool pt_refract(PT_Vector3D vector, PT_Vector3D normal, double eta, PT_Vector3D* refracted);
 double pt_schlick(double cosine, double refraction_index);
 double pt_clamp(double value, double mn, double mx);

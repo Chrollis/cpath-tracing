@@ -21,13 +21,17 @@ typedef uint64_t PT_ObjectId;
 #define PT_HIT_FLAG_FRONT_FACE 1u
 #define PT_HIT_FLAG_SOLID 2u
 
+typedef struct PT_TBN {
+    PT_Vector3D normal, tangent, bitangent;
+} PT_TBN;
+
 typedef struct PT_HitRecord {
     double t, u, v;
     PT_ObjectId pbr_material_id;
     uint32_t flags;
 
-    PT_Vector3D point, normal;
-    PT_Vector3D tangent, bitangent;
+    PT_Vector3D point;
+    PT_TBN tbn;
     PT_ObjectId object_id;
 } PT_HitRecord;
 

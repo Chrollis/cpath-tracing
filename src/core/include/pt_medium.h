@@ -12,6 +12,8 @@ typedef struct PT_MediumEntry {
     PT_Color absorption;
 } PT_MediumEntry;
 
+extern const PT_MediumEntry PT_MEDIUM_AIR;
+
 typedef struct PT_MediumStack {
     PT_List items;
 } PT_MediumStack;

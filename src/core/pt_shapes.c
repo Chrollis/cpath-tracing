@@ -32,7 +32,7 @@ PT_Plane pt_plane_create(PT_Vector3D point, PT_Vector3D u_axis, PT_Vector3D v_ax
 
 static void hit_set_face_normal(PT_HitRecord* rec, PT_Vector3D outward_normal, PT_Ray ray) {
     bool front_face = pt_vector3d_dot(outward_normal, ray.dir) < 0.0;
-    rec->normal = front_face ? outward_normal : pt_vector3d_mul(outward_normal, -1.0);
+    rec->tbn.normal = front_face ? outward_normal : pt_vector3d_mul(outward_normal, -1.0);
 
     if (front_face) {
         rec->flags |= PT_HIT_FLAG_FRONT_FACE;
@@ -135,16 +135,16 @@ bool pt_sphere_intersect(const PT_Sphere* obj, PT_Ray ray, double t_mn, double t
     rec->point = pt_ray_at(ray, t);
     PT_Vector3D outward_normal = pt_vector3d_div(pt_vector3d_sub(rec->point, obj->center), obj->radius);
     hit_set_face_normal(rec, outward_normal, ray);
-    double sin_theta = sqrt(fmax(0.0, 1.0 - rec->normal.y * rec->normal.y));
+    double sin_theta = sqrt(fmax(0.0, 1.0 - rec->tbn.normal.y * rec->tbn.normal.y));
     if (sin_theta > PT_EPS) {
-        rec->tangent = pt_vector3d_unit((PT_Vector3D){rec->normal.z, 0.0, -rec->normal.x});
-        rec->bitangent = pt_vector3d_cross(rec->normal, rec->tangent);
+        rec->tbn.tangent = pt_vector3d_unit((PT_Vector3D){rec->tbn.normal.z, 0.0, -rec->tbn.normal.x});
+        rec->tbn.bitangent = pt_vector3d_cross(rec->tbn.normal, rec->tbn.tangent);
     } else {
-        rec->tangent = (PT_Vector3D){1.0, 0.0, 0.0};
-        rec->bitangent = pt_vector3d_cross(rec->normal, rec->tangent);
+        rec->tbn.tangent = (PT_Vector3D){1.0, 0.0, 0.0};
+        rec->tbn.bitangent = pt_vector3d_cross(rec->tbn.normal, rec->tbn.tangent);
     }
-    double theta = acos(-rec->normal.y);
-    double phi = atan2(-rec->normal.z, rec->normal.x) + PT_PI;
+    double theta = acos(-rec->tbn.normal.y);
+    double phi = atan2(-rec->tbn.normal.z, rec->tbn.normal.x) + PT_PI;
     rec->u = phi / (2 * PT_PI);
     rec->v = theta / PT_PI;
     return true;
@@ -196,21 +196,22 @@ bool pt_triangle_intersect(const PT_Triangle* obj, PT_Ray ray, double t_mn, doub
     rec->v = obj->uv0.y + obj->duv1.y * bary_u + obj->duv2.y * bary_v;
     if (fabs(obj->det_uv) < PT_EPS) {
         PT_Vector3D tangent = pt_vector3d_unit(obj->e1);
-        tangent = pt_vector3d_sub(tangent, pt_vector3d_mul(rec->normal, pt_vector3d_dot(rec->normal, tangent)));
-        rec->tangent = pt_vector3d_unit(tangent);
-        rec->bitangent = pt_vector3d_cross(rec->normal, rec->tangent);
+        tangent = pt_vector3d_sub(
+            tangent, pt_vector3d_mul(rec->tbn.normal, pt_vector3d_dot(rec->tbn.normal, tangent)));
+        rec->tbn.tangent = pt_vector3d_unit(tangent);
+        rec->tbn.bitangent = pt_vector3d_cross(rec->tbn.normal, rec->tbn.tangent);
         return true;
     }
     PT_Vector3D tangent_raw = pt_vector3d_div(
         pt_vector3d_sub(pt_vector3d_mul(obj->e1, obj->duv2.y), pt_vector3d_mul(obj->e2, obj->duv1.y)), obj->det_uv);
     PT_Vector3D bitangent_raw = pt_vector3d_div(
         pt_vector3d_sub(pt_vector3d_mul(obj->e2, obj->duv1.x), pt_vector3d_mul(obj->e1, obj->duv2.x)), obj->det_uv);
-    rec->tangent =
-        pt_vector3d_sub(tangent_raw, pt_vector3d_mul(rec->normal, pt_vector3d_dot(rec->normal, tangent_raw)));
-    rec->tangent = pt_vector3d_unit(rec->tangent);
-    rec->bitangent = pt_vector3d_cross(rec->normal, rec->tangent);
-    if (pt_vector3d_dot(rec->bitangent, bitangent_raw) < 0.0) {
-        rec->bitangent = pt_vector3d_mul(rec->bitangent, -1.0);
+    rec->tbn.tangent = pt_vector3d_sub(
+        tangent_raw, pt_vector3d_mul(rec->tbn.normal, pt_vector3d_dot(rec->tbn.normal, tangent_raw)));
+    rec->tbn.tangent = pt_vector3d_unit(rec->tbn.tangent);
+    rec->tbn.bitangent = pt_vector3d_cross(rec->tbn.normal, rec->tbn.tangent);
+    if (pt_vector3d_dot(rec->tbn.bitangent, bitangent_raw) < 0.0) {
+        rec->tbn.bitangent = pt_vector3d_mul(rec->tbn.bitangent, -1.0);
     }
     return true;
 }
@@ -258,8 +259,8 @@ bool pt_plane_intersect(const PT_Plane* obj, PT_Ray ray, double t_mn, double t_m
     PT_Vector3D d = pt_vector3d_sub(rec->point, obj->point);
     rec->u = pt_vector3d_dot(d, obj->u_axis) / obj->u_scale;
     rec->v = pt_vector3d_dot(d, obj->v_axis) / obj->v_scale;
-    rec->tangent = pt_vector3d_unit(obj->u_axis);
-    rec->bitangent = pt_vector3d_cross(rec->normal, rec->tangent);
+    rec->tbn.tangent = pt_vector3d_unit(obj->u_axis);
+    rec->tbn.bitangent = pt_vector3d_cross(rec->tbn.normal, rec->tbn.tangent);
     return true;
 }
 

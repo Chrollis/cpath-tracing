@@ -3,8 +3,8 @@
 #include <math.h>
 #include "pt_maths.h"
 
-PT_Color PT_COLOR_WHITE = {1.0, 1.0, 1.0};
-PT_Color PT_COLOR_BLACK = {0.0, 0.0, 0.0};
+const PT_Color PT_COLOR_WHITE = {1.0, 1.0, 1.0};
+const PT_Color PT_COLOR_BLACK = {0.0, 0.0, 0.0};
 
 PT_Color pt_color_clamp(PT_Color c) {
     return (PT_Color){pt_clamp(c.r, 0.0, 1.0), pt_clamp(c.g, 0.0, 1.0), pt_clamp(c.b, 0.0, 1.0)};
@@ -20,6 +20,10 @@ PT_Color pt_color_cw_mul(PT_Color a, PT_Color b) {
 
 PT_Color pt_color_mul(PT_Color c, double scalar) {
     return (PT_Color){c.r * scalar, c.g * scalar, c.b * scalar};
+}
+
+bool pt_color_eq(PT_Color a, PT_Color b) {
+    return fabs(a.r - b.r) <= PT_EPS && fabs(a.g - b.g) <= PT_EPS && fabs(a.b - b.b) <= PT_EPS;
 }
 
 PT_Color pt_color_lerp(PT_Color a, PT_Color b, double t) {
