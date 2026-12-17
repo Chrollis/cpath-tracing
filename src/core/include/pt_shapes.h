@@ -1,15 +1,22 @@
 #ifndef PT_SHAPES_H
 #define PT_SHAPES_H
 
+#include <stdbool.h>
 #include <stdint.h>
 #include "pt_geometry.h"
 #include "pt_maths.h"
 
+#define PT_SHAPE_KIND_UNBOUNDED_BIT (1u << 4)
+
 typedef enum {
     PT_SHAPE_SPHERE = 0,
-    PT_SHAPE_TRIANGLE = 1,
-    PT_SHAPE_PLANE = 2,
+    PT_SHAPE_TRIANGLE,
+    PT_SHAPE_PLANE = PT_SHAPE_KIND_UNBOUNDED_BIT,
 } PT_ShapeKind;
+
+static inline bool pt_shape_kind_is_unbounded(PT_ShapeKind kind) {
+    return ((unsigned)kind & PT_SHAPE_KIND_UNBOUNDED_BIT) != 0u;
+}
 
 typedef struct PT_Sphere {
     PT_Vector3D center;
