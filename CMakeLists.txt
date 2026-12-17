@@ -55,4 +55,8 @@ if(BUILD_TESTING)
     add_executable(test_pbr tests/test_pbr.c)
     target_link_libraries(test_pbr PRIVATE cpath_core)
     add_test(NAME test_pbr COMMAND test_pbr)
+
+    add_executable(test_medium tests/test_medium.c)
+    target_link_libraries(test_medium PRIVATE cpath_core)
+    add_test(NAME test_medium COMMAND test_medium)
 endif()

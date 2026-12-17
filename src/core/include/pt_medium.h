@@ -14,6 +14,10 @@ typedef struct PT_MediumEntry {
 
 extern const PT_MediumEntry PT_MEDIUM_AIR;
 
+// Treat base_color as transmittance at unit distance: sigma = -ln(max(color, PT_EPS)).
+PT_Color pt_medium_absorption_from_base_color(PT_Color base_color);
+PT_Color pt_medium_transmittance(PT_Color absorption, double distance);
+
 typedef struct PT_MediumStack {
     PT_List items;
 } PT_MediumStack;

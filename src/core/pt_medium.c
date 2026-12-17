@@ -1,11 +1,30 @@
 #include "pt_medium.h"
 #include <assert.h>
+#include <math.h>
 
 const PT_MediumEntry PT_MEDIUM_AIR = {
     .object_id = PT_OBJECT_ID_INVALID,
     .ior = 1.000292,
     .absorption = {0.0, 0.0, 0.0},
 };
+
+PT_Color pt_medium_absorption_from_base_color(PT_Color base_color) {
+    return (PT_Color){
+        -log(pt_clamp(base_color.r, PT_EPS, 1.0)),
+        -log(pt_clamp(base_color.g, PT_EPS, 1.0)),
+        -log(pt_clamp(base_color.b, PT_EPS, 1.0)),
+    };
+}
+
+PT_Color pt_medium_transmittance(PT_Color absorption, double distance) {
+    assert(absorption.r >= 0.0 && absorption.g >= 0.0 && absorption.b >= 0.0);
+    assert(distance >= 0.0);
+    return (PT_Color){
+        exp(-absorption.r * distance),
+        exp(-absorption.g * distance),
+        exp(-absorption.b * distance),
+    };
+}
 
 PT_MediumStack pt_medium_stack_create(size_t reserve_capacity) {
     PT_List st = pt_list_create(0, NULL, sizeof(PT_MediumEntry));
@@ -41,8 +60,11 @@ PT_MediumEntry pt_medium_stack_top(PT_MediumStack* self) {
 }
 
 PT_MediumEntry pt_medium_stack_below_top(PT_MediumStack* self) {
-    assert(self != NULL && self->items.size >= 2);
-    return *(PT_MediumEntry*)pt_list_get(&self->items, self->items.size - 2);
+    assert(self != NULL && self->items.size >= 1);
+    if (self->items.size >= 2)
+        return *(PT_MediumEntry*)pt_list_get(&self->items, self->items.size - 2);
+    else
+        return PT_MEDIUM_AIR;
 }
 
 void pt_medium_stack_push(PT_MediumStack* self, PT_MediumEntry entry) {
