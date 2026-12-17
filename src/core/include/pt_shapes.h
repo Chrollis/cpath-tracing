@@ -50,7 +50,7 @@ PT_Plane pt_plane_create(PT_Vector3D point, PT_Vector3D u_axis, PT_Vector3D v_ax
 typedef struct PT_Shape {
     PT_ShapeKind kind;
     uint32_t flags;
-    uint32_t material_index;
+    PT_ObjectId pbr_material_id;
     union PT_ShapeUnion {
         PT_Sphere sphere;
         PT_Triangle triangle;
@@ -58,9 +58,9 @@ typedef struct PT_Shape {
     } as;
 } PT_Shape;
 
-PT_Shape pt_shape_sphere_create(PT_Sphere sphere, uint32_t material_index);
-PT_Shape pt_shape_triangle_create(PT_Triangle triangle, uint32_t material_index);
-PT_Shape pt_shape_plane_create(PT_Plane plane, uint32_t material_index);
+PT_Shape pt_shape_sphere_create(PT_Sphere sphere, PT_ObjectId pbr_material_id);
+PT_Shape pt_shape_triangle_create(PT_Triangle triangle, PT_ObjectId pbr_material_id);
+PT_Shape pt_shape_plane_create(PT_Plane plane, PT_ObjectId pbr_material_id);
 
 bool pt_shape_intersect(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec);
 bool pt_shape_any_hit(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_mx);

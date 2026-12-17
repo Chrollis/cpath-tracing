@@ -41,33 +41,33 @@ static void hit_set_face_normal(PT_HitRecord* rec, PT_Vector3D outward_normal, P
     }
 }
 
-PT_Shape pt_shape_sphere_create(PT_Sphere sphere, uint32_t material_index) {
+PT_Shape pt_shape_sphere_create(PT_Sphere sphere, PT_ObjectId pbr_material_id) {
     PT_Shape shape = {0};
     shape.kind = PT_SHAPE_SPHERE;
-    shape.material_index = material_index;
+    shape.pbr_material_id = pbr_material_id;
     shape.as.sphere = sphere;
     return shape;
 }
 
-PT_Shape pt_shape_triangle_create(PT_Triangle triangle, uint32_t material_index) {
+PT_Shape pt_shape_triangle_create(PT_Triangle triangle, PT_ObjectId pbr_material_id) {
     PT_Shape shape = {0};
     shape.kind = PT_SHAPE_TRIANGLE;
-    shape.material_index = material_index;
+    shape.pbr_material_id = pbr_material_id;
     shape.as.triangle = triangle;
     return shape;
 }
 
-PT_Shape pt_shape_plane_create(PT_Plane plane, uint32_t material_index) {
+PT_Shape pt_shape_plane_create(PT_Plane plane, PT_ObjectId pbr_material_id) {
     PT_Shape shape = {0};
     shape.kind = PT_SHAPE_PLANE;
-    shape.material_index = material_index;
+    shape.pbr_material_id = pbr_material_id;
     shape.as.plane = plane;
     return shape;
 }
 
 bool pt_shape_intersect(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec) {
     assert(shape != NULL && rec != NULL);
-    rec->material_index = shape->material_index;
+    rec->pbr_material_id = shape->pbr_material_id;
     if (shape->flags & PT_SHAPE_FLAG_SOLID) {
         rec->flags |= PT_HIT_FLAG_SOLID;
     } else {

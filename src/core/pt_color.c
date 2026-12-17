@@ -14,11 +14,11 @@ PT_Color pt_color_add(PT_Color a, PT_Color b) {
     return (PT_Color){a.r + b.r, a.g + b.g, a.b + b.b};
 }
 
-PT_Color pt_color_mul(PT_Color a, PT_Color b) {
+PT_Color pt_color_cw_mul(PT_Color a, PT_Color b) {
     return (PT_Color){a.r * b.r, a.g * b.g, a.b * b.b};
 }
 
-PT_Color pt_color_scale(PT_Color c, double scalar) {
+PT_Color pt_color_mul(PT_Color c, double scalar) {
     return (PT_Color){c.r * scalar, c.g * scalar, c.b * scalar};
 }
 
@@ -43,7 +43,7 @@ PT_Color pt_color_tonemap(PT_Color c) {
     double lm = pt_color_luminance(c);
     double mapped_lm = lm / (1.0 + lm);
     double scale = mapped_lm / (lm + 1e-6);
-    return pt_color_scale(c, scale);
+    return pt_color_mul(c, scale);
 }
 
 PT_ColorSample pt_color_sample_clamp(PT_ColorSample c) {

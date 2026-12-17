@@ -20,11 +20,11 @@ typedef struct PT_PBRMaterial {
     double opacity, emission_strength;
     PT_PBRProperties properties;
 
-    uint32_t color_texture_index;
-    uint32_t normal_texture_index;
-    uint32_t emission_texture_index;  // [*color, strength mask]
-    uint32_t at_texture_index;        // [*absorption, transmission]
-    uint32_t imrt_texture_index;      // [ior, metallic, roughness, thickness]
+    PT_ObjectId color_texture_id;
+    PT_ObjectId normal_texture_id;
+    PT_ObjectId emission_texture_id;  // [*color, strength mask]
+    PT_ObjectId at_texture_id;        // [*absorption, transmission]
+    PT_ObjectId imrt_texture_id;      // [ior, metallic, roughness, thickness]
 } PT_PBRMaterial;
 
 PT_ColorSample pt_pbr_sample_color(

@@ -33,4 +33,13 @@ double pt_light_distance(const PT_Light* self, PT_Vector3D point);
 PT_Color pt_light_intensity(const PT_Light* self, PT_Vector3D point);
 PT_Ray pt_light_shadow_ray(const PT_Light* self, PT_Vector3D point);
 
+typedef struct PT_LightSample {
+    PT_Vector3D direction;
+    double distance;
+    PT_Color intensity;
+    PT_Ray shadow_ray;
+} PT_LightSample;
+
+PT_LightSample pt_light_sample(const PT_Light* self, PT_Vector3D point);
+
 #endif  // PT_LIGHT_H

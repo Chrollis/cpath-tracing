@@ -11,15 +11,15 @@
         }                                                                                   \
     } while (0)
 
-static PT_Shape make_sphere(double x, uint32_t material_index) {
+static PT_Shape make_sphere(double x, PT_ObjectId pbr_material_id) {
     PT_Sphere sphere = pt_sphere_create((PT_Vector3D){x, 0.0, 0.0}, 1.0);
-    return pt_shape_sphere_create(sphere, material_index);
+    return pt_shape_sphere_create(sphere, pbr_material_id);
 }
 
-static PT_Shape make_plane(double z, uint32_t material_index) {
+static PT_Shape make_plane(double z, PT_ObjectId pbr_material_id) {
     PT_Plane plane = pt_plane_create(
         (PT_Vector3D){0.0, 0.0, z}, (PT_Vector3D){1.0, 0.0, 0.0}, (PT_Vector3D){0.0, 1.0, 0.0}, 1.0, 1.0);
-    return pt_shape_plane_create(plane, material_index);
+    return pt_shape_plane_create(plane, pbr_material_id);
 }
 
 static PT_Ray make_ray(double x) {
@@ -27,10 +27,14 @@ static PT_Ray make_ray(double x) {
 }
 
 static bool hit_with(
-    const PT_Scene* scene, PT_Ray ray, double expected_t, uint32_t expected_material, PT_ObjectId expected_id) {
+    const PT_Scene* scene,
+    PT_Ray ray,
+    double expected_t,
+    PT_ObjectId expected_pbr_material_id,
+    PT_ObjectId expected_id) {
     PT_HitRecord rec = {0};
     return pt_scene_intersect(scene, ray, PT_EPS, 100.0, &rec) && fabs(rec.t - expected_t) < 1e-9 &&
-           rec.material_index == expected_material && rec.object_id == expected_id;
+           rec.pbr_material_id == expected_pbr_material_id && rec.object_id == expected_id;
 }
 
 static int run_case(PT_SceneKind kind, PT_SceneAccelParams params, PT_SceneKind other_kind) {
@@ -49,7 +53,7 @@ static int run_case(PT_SceneKind kind, PT_SceneAccelParams params, PT_SceneKind 
     CHECK(id0 == 0);
     CHECK(pt_scene_dirty(&scene));
     const PT_Shape* stored = pt_scene_get_shape(&scene, id0);
-    CHECK(stored != NULL && stored->material_index == 7);
+    CHECK(stored != NULL && stored->pbr_material_id == 7);
     pt_scene_rebuild(&scene);
     CHECK(!pt_scene_dirty(&scene));
     CHECK(hit_with(&scene, ray_x0, 4.0, 7, id0));
@@ -104,7 +108,7 @@ static int run_case(PT_SceneKind kind, PT_SceneAccelParams params, PT_SceneKind 
     PT_ObjectId id2 = pt_scene_add_shape(&scene, &sphere2);
     CHECK(id2 == id0);
     stored = pt_scene_get_shape(&scene, id2);
-    CHECK(stored != NULL && stored->material_index == 13);
+    CHECK(stored != NULL && stored->pbr_material_id == 13);
     CHECK(pt_scene_dirty(&scene));
     pt_scene_rebuild(&scene);
     CHECK(!pt_scene_dirty(&scene));
@@ -136,6 +140,14 @@ static int run_light_case(void) {
 
     PT_Light point = pt_light_point_create(
         (PT_Color){1.0, 0.8, 0.6}, 1.0, (PT_Vector3D){0.0, 1.0, 0.0}, (PT_Vector3D){1.0, 0.0, 1.0});
+    PT_LightSample point_sample = pt_light_sample(&point, (PT_Vector3D){0.0, 0.0, 0.0});
+    CHECK(fabs(point_sample.direction.x) < 1e-12 && fabs(point_sample.direction.y - 1.0) < 1e-12 &&
+          fabs(point_sample.direction.z) < 1e-12);
+    CHECK(fabs(point_sample.distance - 1.0) < 1e-12);
+    CHECK(fabs(point_sample.intensity.r - 0.5) < 1e-12 && fabs(point_sample.intensity.g - 0.4) < 1e-12 &&
+          fabs(point_sample.intensity.b - 0.3) < 1e-12);
+    CHECK(fabs(point_sample.shadow_ray.ori.y - PT_RAY_OFFSET) < 1e-12);
+
     PT_ObjectId id0 = pt_scene_add_light(&scene, &point);
     CHECK(id0 == 0);
     CHECK(!pt_scene_dirty(&scene));

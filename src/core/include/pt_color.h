@@ -10,8 +10,8 @@ extern PT_Color PT_COLOR_BLACK;
 
 PT_Color pt_color_clamp(PT_Color c);
 PT_Color pt_color_add(PT_Color a, PT_Color b);
-PT_Color pt_color_mul(PT_Color a, PT_Color b);
-PT_Color pt_color_scale(PT_Color c, double scalar);
+PT_Color pt_color_cw_mul(PT_Color a, PT_Color b);
+PT_Color pt_color_mul(PT_Color c, double scalar);
 PT_Color pt_color_lerp(PT_Color a, PT_Color b, double t);
 PT_Color pt_color_gamma(PT_Color c, double gamma);
 double pt_color_luminance(PT_Color c);

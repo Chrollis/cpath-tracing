@@ -8,7 +8,7 @@ PT_ColorSample pt_pbr_sample_color(
     PT_ColorSample raw = {material->base_color, material->opacity};
     if (color_texture != NULL) {
         PT_ColorSample tex = pt_color_texture_sample(color_texture, hit);
-        raw.rgb = pt_color_mul(raw.rgb, tex.rgb);
+        raw.rgb = pt_color_cw_mul(raw.rgb, tex.rgb);
         raw.alpha *= tex.alpha;
     }
     return raw;
@@ -28,12 +28,12 @@ PT_Color pt_pbr_sample_emission(
     const PT_PBRMaterial* material, const PT_HitRecord* hit, const PT_ColorTexture* emission_texture) {
     assert(material != NULL && hit != NULL);
     if (emission_texture == NULL) {
-        return pt_color_scale(material->emission_color, material->emission_strength);
+        return pt_color_mul(material->emission_color, material->emission_strength);
     }
 
     PT_ColorSample tex = pt_color_texture_sample(emission_texture, hit);
-    PT_Color emission = pt_color_mul(material->emission_color, tex.rgb);
-    emission = pt_color_scale(emission, material->emission_strength * tex.alpha);
+    PT_Color emission = pt_color_cw_mul(material->emission_color, tex.rgb);
+    emission = pt_color_mul(emission, material->emission_strength * tex.alpha);
     return emission;
 }
 
@@ -46,7 +46,7 @@ PT_PBRProperties pt_pbr_sample_properties(
     PT_PBRProperties raw = material->properties;
     if (at_texture != NULL) {
         PT_ColorSample tex = pt_texture_sample(at_texture, hit);
-        raw.absorption = pt_color_mul(raw.absorption, tex.rgb);
+        raw.absorption = pt_color_cw_mul(raw.absorption, tex.rgb);
         raw.transmission *= tex.alpha;
     }
     if (imrt_texture != NULL) {

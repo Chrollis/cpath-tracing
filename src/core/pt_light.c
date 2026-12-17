@@ -25,13 +25,37 @@ PT_Light pt_light_parallel_create(PT_Color color, double strength, PT_Vector3D d
     return light;
 }
 
+static void pt_light_point_geometry(const PT_Light* self, PT_Vector3D point, PT_Vector3D* direction, double* distance) {
+    assert(self != NULL && self->kind == PT_LIGHT_POINT);
+    PT_Vector3D offset = pt_vector3d_sub(self->as.point.coor, point);
+    double d = pt_vector3d_norm(offset);
+    if (direction != NULL) {
+        *direction = (d > PT_EPS) ? pt_vector3d_div(offset, d) : (PT_Vector3D){0.0, 0.0, 1.0};
+    }
+    if (distance != NULL) *distance = d;
+}
+
+static PT_Color pt_light_point_intensity_at_distance(const PT_Light* self, double d) {
+    assert(self != NULL && self->kind == PT_LIGHT_POINT);
+    PT_Color res = pt_color_mul(self->color, self->strength);
+    if (self->strength == 0.0) return res;
+    double att = self->as.point.attenuation.x + self->as.point.attenuation.y * d + self->as.point.attenuation.z * d * d;
+    return pt_color_mul(res, 1.0 / att);
+}
+
+static PT_Ray pt_light_ray_toward(PT_Vector3D point, PT_Vector3D direction) {
+    PT_Vector3D origin = pt_vector3d_add(point, pt_vector3d_mul(direction, PT_RAY_OFFSET));
+    PT_Vector3D inv_dir = {1.0 / direction.x, 1.0 / direction.y, 1.0 / direction.z};
+    return (PT_Ray){origin, direction, inv_dir};
+}
+
 PT_Vector3D pt_light_direction(const PT_Light* self, PT_Vector3D point) {
     assert(self != NULL);
     switch (self->kind) {
         case PT_LIGHT_POINT: {
-            PT_Vector3D dir = pt_vector3d_sub(self->as.point.coor, point);
-            if (pt_vector3d_norm(dir) > PT_EPS) return pt_vector3d_unit(dir);
-            break;
+            PT_Vector3D direction = {0};
+            pt_light_point_geometry(self, point, &direction, NULL);
+            return direction;
         }
         case PT_LIGHT_PARALLEL:
             return self->as.parallel.dir;
@@ -44,8 +68,11 @@ PT_Vector3D pt_light_direction(const PT_Light* self, PT_Vector3D point) {
 double pt_light_distance(const PT_Light* self, PT_Vector3D point) {
     assert(self != NULL);
     switch (self->kind) {
-        case PT_LIGHT_POINT:
-            return pt_vector3d_norm(pt_vector3d_sub(self->as.point.coor, point));
+        case PT_LIGHT_POINT: {
+            double d = 0.0;
+            pt_light_point_geometry(self, point, NULL, &d);
+            return d;
+        }
         case PT_LIGHT_PARALLEL:
             break;
         default:
@@ -56,15 +83,13 @@ double pt_light_distance(const PT_Light* self, PT_Vector3D point) {
 
 PT_Color pt_light_intensity(const PT_Light* self, PT_Vector3D point) {
     assert(self != NULL);
-    PT_Color res = pt_color_scale(self->color, self->strength);
+    PT_Color res = pt_color_mul(self->color, self->strength);
     if (self->strength == 0.0) return res;
     switch (self->kind) {
         case PT_LIGHT_POINT: {
-            double d = pt_light_distance(self, point);
-            double att =
-                self->as.point.attenuation.x + self->as.point.attenuation.y * d + self->as.point.attenuation.z * d * d;
-            res = pt_color_scale(res, 1.0 / att);
-            break;
+            double d = 0.0;
+            pt_light_point_geometry(self, point, NULL, &d);
+            return pt_light_point_intensity_at_distance(self, d);
         }
         case PT_LIGHT_PARALLEL:
             break;
@@ -77,5 +102,25 @@ PT_Color pt_light_intensity(const PT_Light* self, PT_Vector3D point) {
 PT_Ray pt_light_shadow_ray(const PT_Light* self, PT_Vector3D point) {
     assert(self != NULL);
     PT_Vector3D dir = pt_light_direction(self, point);
-    return pt_ray_offset_create(point, dir, PT_RAY_OFFSET);
+    return pt_light_ray_toward(point, dir);
+}
+
+PT_LightSample pt_light_sample(const PT_Light* self, PT_Vector3D point) {
+    assert(self != NULL);
+    PT_LightSample sample = {0};
+    switch (self->kind) {
+        case PT_LIGHT_POINT:
+            pt_light_point_geometry(self, point, &sample.direction, &sample.distance);
+            sample.intensity = pt_light_point_intensity_at_distance(self, sample.distance);
+            break;
+        case PT_LIGHT_PARALLEL:
+            sample.direction = self->as.parallel.dir;
+            sample.distance = INFINITY;
+            sample.intensity = pt_color_mul(self->color, self->strength);
+            break;
+        default:
+            assert(false);
+    }
+    sample.shadow_ray = pt_light_ray_toward(point, sample.direction);
+    return sample;
 }

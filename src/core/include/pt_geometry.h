@@ -23,7 +23,7 @@ typedef uint64_t PT_ObjectId;
 
 typedef struct PT_HitRecord {
     double t, u, v;
-    uint32_t material_index;
+    PT_ObjectId pbr_material_id;
     uint32_t flags;
 
     PT_Vector3D point, normal;

@@ -108,7 +108,7 @@ int main(void) {
         if (linear_hit) {
             ++hit_count;
             CHECK(fabs(linear.t - accelerated.t) < 1e-9);
-            CHECK(linear.material_index == accelerated.material_index);
+            CHECK(linear.pbr_material_id == accelerated.pbr_material_id);
             CHECK(linear.object_id == accelerated.object_id);
         }
 
