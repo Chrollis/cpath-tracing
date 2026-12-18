@@ -59,4 +59,8 @@ if(BUILD_TESTING)
     add_executable(test_medium tests/test_medium.c)
     target_link_libraries(test_medium PRIVATE cpath_core)
     add_test(NAME test_medium COMMAND test_medium)
+
+    add_executable(test_camera tests/test_camera.c)
+    target_link_libraries(test_camera PRIVATE cpath_core)
+    add_test(NAME test_camera COMMAND test_camera)
 endif()
