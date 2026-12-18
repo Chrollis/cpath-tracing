@@ -7,7 +7,7 @@ PT_ColorSample pt_pbr_sample_color(
     assert(material != NULL && hit != NULL);
     PT_ColorSample raw = {material->base_color, material->opacity};
     if (color_texture != NULL) {
-        PT_ColorSample tex = pt_color_texture_sample(color_texture, hit);
+        PT_ColorSample tex = pt_color_texture_sample(color_texture, hit->u, hit->v);
         raw.rgb = pt_color_cw_mul(raw.rgb, tex.rgb);
         raw.alpha *= tex.alpha;
     }
@@ -18,7 +18,9 @@ PT_Vector3D pt_pbr_sample_normal(
     const PT_PBRMaterial* material, const PT_HitRecord* hit, const PT_NormalTexture* normal_texture) {
     assert(material != NULL && hit != NULL);
     if (normal_texture != NULL) {
-        return pt_normal_texture_sample(normal_texture, hit);
+        PT_Vector3D tangent_normal =
+            pt_normal_texture_sample(normal_texture, hit->u, hit->v);
+        return pt_tbn_apply_normal(&hit->tbn, tangent_normal);
     } else {
         return hit->tbn.normal;
     }
@@ -62,7 +64,7 @@ PT_Color pt_pbr_sample_emission(
         return pt_color_mul(material->emission_color, material->emission_strength);
     }
 
-    PT_ColorSample tex = pt_color_texture_sample(emission_texture, hit);
+    PT_ColorSample tex = pt_color_texture_sample(emission_texture, hit->u, hit->v);
     PT_Color emission = pt_color_cw_mul(material->emission_color, tex.rgb);
     emission = pt_color_mul(emission, material->emission_strength * tex.alpha);
     return emission;
@@ -76,12 +78,12 @@ PT_PBRProperties pt_pbr_sample_properties(
     assert(material != NULL && hit != NULL);
     PT_PBRProperties raw = material->properties;
     if (at_texture != NULL) {
-        PT_ColorSample tex = pt_texture_sample(at_texture, hit);
+        PT_ColorSample tex = pt_texture_sample(at_texture, hit->u, hit->v);
         raw.absorption = pt_color_cw_mul(raw.absorption, tex.rgb);
         raw.transmission *= tex.alpha;
     }
     if (imrt_texture != NULL) {
-        PT_ColorSample tex = pt_texture_sample(imrt_texture, hit);
+        PT_ColorSample tex = pt_texture_sample(imrt_texture, hit->u, hit->v);
         raw.ior = 1.0 + tex.rgb.r * (raw.ior - 1.0);
         raw.metallic *= tex.rgb.g;
         raw.roughness *= tex.rgb.b;

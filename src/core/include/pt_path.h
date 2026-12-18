@@ -6,6 +6,9 @@
 #include "pt_random.h"
 #include "pt_scene.h"
 
+// Clamp discrete-light direct highlights before accumulation to suppress GGX fireflies.
+#define PT_PATH_DIRECT_CLAMP 4.0
+
 PT_Color pt_environment_sample(PT_Vector3D dir);
 
 PT_Color pt_path_trace_ray(

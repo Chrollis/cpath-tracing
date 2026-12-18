@@ -11,6 +11,15 @@ PT_Color pt_environment_sample(PT_Vector3D dir) {
     return pt_color_add(pt_color_mul((PT_Color){0.5, 0.7, 1.0}, t), pt_color_mul((PT_Color){0.1, 0.15, 0.25}, 1.0 - t));
 }
 
+static PT_Color pt_path_clamp_direct(PT_Color color) {
+    if (!isfinite(color.r) || !isfinite(color.g) || !isfinite(color.b)) {
+        return PT_COLOR_BLACK;
+    }
+    double peak = fmax(color.r, fmax(color.g, color.b));
+    if (peak <= PT_PATH_DIRECT_CLAMP) return color;
+    return pt_color_mul(color, PT_PATH_DIRECT_CLAMP / peak);
+}
+
 PT_Color pt_path_trace_ray(
     const PT_Scene* scene,
     const PT_AssetLib* assets,
@@ -82,6 +91,7 @@ PT_Color pt_path_trace_ray(
                 direct = pt_color_add(direct, pt_color_cw_mul(direct_part, ls.intensity));
             }
 
+            direct = pt_path_clamp_direct(direct);
             radiance = pt_color_add(radiance, pt_color_cw_mul(throughput, direct));
         } else {
             PT_Color compensation =

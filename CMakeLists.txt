@@ -63,4 +63,12 @@ if(BUILD_TESTING)
     add_executable(test_camera tests/test_camera.c)
     target_link_libraries(test_camera PRIVATE cpath_core)
     add_test(NAME test_camera COMMAND test_camera)
+
+    add_executable(test_shapes tests/test_shapes.c)
+    target_link_libraries(test_shapes PRIVATE cpath_core)
+    add_test(NAME test_shapes COMMAND test_shapes)
+
+    add_executable(test_raster tests/test_raster.c)
+    target_link_libraries(test_raster PRIVATE cpath_core)
+    add_test(NAME test_raster COMMAND test_raster)
 endif()

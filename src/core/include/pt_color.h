@@ -2,6 +2,7 @@
 #define PT_COLOR_H
 
 #include <stdbool.h>
+#include <stdint.h>
 
 typedef struct PT_Color {
     double r, g, b;
@@ -37,5 +38,9 @@ double pt_srgb_channel_to_linear(double c);
 double pt_linear_channel_to_srgb(double value);
 PT_Color pt_color_srgb_to_linear(PT_Color c);
 PT_Color pt_color_linear_to_srgb(PT_Color c);
+
+// Native-endian packed word whose memory bytes are R, G, B, A.
+uint32_t pt_color_to_R8G8B8A8(PT_Color c);
+uint32_t pt_color_sample_to_R8G8B8A8(PT_ColorSample c);
 
 #endif  // PT_COLOR_H

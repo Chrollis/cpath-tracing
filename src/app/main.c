@@ -8,8 +8,8 @@
 
 int main(int argc, char** argv) {
     (void)argc, (void)argv;
-    const int screen_width = 800;
-    const int screen_height = 450;
+    const int screen_width = 1600;
+    const int screen_height = 900;
     int omp_thread_cnt = omp_get_max_threads();
 
     omp_set_num_threads(omp_thread_cnt);

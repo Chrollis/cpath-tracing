@@ -46,28 +46,28 @@ static PT_Color demo_random_color(PT_XorRng* rng, double mn, double mx) {
     };
 }
 
-static PT_ColorSample demo_checker_sample(const void* params, const PT_HitRecord* hit) {
-    assert(params != NULL && hit != NULL);
+static PT_ColorSample demo_checker_sample(const void* params, double u, double v) {
+    assert(params != NULL);
     const DemoCheckerParams* p = (const DemoCheckerParams*)params;
-    int iu = (int)floor(hit->u * p->frequency + p->offset_u);
-    int iv = (int)floor(hit->v * p->frequency + p->offset_v);
+    int iu = (int)floor(u * p->frequency + p->offset_u);
+    int iv = (int)floor(v * p->frequency + p->offset_v);
     bool odd = ((iu + iv) % 2) != 0;
     return (PT_ColorSample){odd ? p->color_a : p->color_b, 1.0};
 }
 
-static PT_ColorSample demo_stripe_sample(const void* params, const PT_HitRecord* hit) {
-    assert(params != NULL && hit != NULL);
+static PT_ColorSample demo_stripe_sample(const void* params, double u, double v) {
+    assert(params != NULL);
     const DemoStripeParams* p = (const DemoStripeParams*)params;
-    double phase = (hit->u * p->frequency_u + hit->v * p->frequency_v + p->offset) * 2.0 * PT_PI;
+    double phase = (u * p->frequency_u + v * p->frequency_v + p->offset) * 2.0 * PT_PI;
     double t = pt_clamp(0.5 + 0.5 * sin(phase), 0.0, 1.0);
     return (PT_ColorSample){pt_color_lerp(p->color_a, p->color_b, t), 1.0};
 }
 
-static PT_ColorSample demo_normal_sample(const void* params, const PT_HitRecord* hit) {
-    assert(params != NULL && hit != NULL);
+static PT_ColorSample demo_normal_sample(const void* params, double u, double v) {
+    assert(params != NULL);
     const DemoNormalParams* p = (const DemoNormalParams*)params;
-    double nx = sin((hit->u * p->frequency + p->phase_u) * 2.0 * PT_PI) * p->amplitude;
-    double ny = cos((hit->v * p->frequency + p->phase_v) * 2.0 * PT_PI) * p->amplitude;
+    double nx = sin((u * p->frequency + p->phase_u) * 2.0 * PT_PI) * p->amplitude;
+    double ny = cos((v * p->frequency + p->phase_v) * 2.0 * PT_PI) * p->amplitude;
     return (PT_ColorSample){
         (PT_Color){
             pt_clamp(0.5 + 0.5 * nx, 0.0, 1.0),
@@ -78,10 +78,10 @@ static PT_ColorSample demo_normal_sample(const void* params, const PT_HitRecord*
     };
 }
 
-static PT_ColorSample demo_imrt_sample(const void* params, const PT_HitRecord* hit) {
-    assert(params != NULL && hit != NULL);
+static PT_ColorSample demo_imrt_sample(const void* params, double u, double v) {
+    assert(params != NULL);
     const DemoImrtParams* p = (const DemoImrtParams*)params;
-    double phase = (hit->u * p->frequency_u + hit->v * p->frequency_v + p->phase) * 2.0 * PT_PI;
+    double phase = (u * p->frequency_u + v * p->frequency_v + p->phase) * 2.0 * PT_PI;
     double wave = 0.5 + 0.5 * sin(phase);
     double roughness_scale = pt_clamp(p->roughness_min + (1.0 - p->roughness_min) * wave, 0.0, 1.0);
     return (PT_ColorSample){(PT_Color){1.0, 1.0, roughness_scale}, 1.0};
@@ -100,7 +100,7 @@ static PT_PBRMaterial demo_material_base(void) {
     return material;
 }
 
-static PT_Texture demo_custom_texture(PT_ColorSample (*sample)(const void*, const PT_HitRecord*), const void* params) {
+static PT_Texture demo_custom_texture(PT_ColorSample (*sample)(const void*, double, double), const void* params) {
     PT_Texture texture = {0};
     texture.kind = PT_TEXTURE_CUSTOM;
     texture.as.custom.sample = sample;
@@ -177,7 +177,8 @@ void demo_create_programmatic_assets_and_scene_randomly(uint32_t seed) {
 
     PT_XorRng rng = pt_xor_rng_from_seed(seed);
     DEMO_ASSETS = pt_asset_lib_create();
-    DEMO_SCENE = pt_scene_create(PT_SCENE_BVH, (PT_SceneAccelParams){.bvh_leaf_size = 2, .uss_nx = 4, .uss_ny = 4, .uss_nz = 4});
+    DEMO_SCENE =
+        pt_scene_create(PT_SCENE_USS, (PT_SceneAccelParams){.bvh_leaf_size = 2, .uss_nx = 4, .uss_ny = 4, .uss_nz = 4});
 
     demo_checker_params.frequency = pt_xor_rng_rand_range(&rng, 0.55, 0.9);
     demo_checker_params.offset_u = pt_xor_rng_rand_range(&rng, 0.0, 1.0);
@@ -201,14 +202,10 @@ void demo_create_programmatic_assets_and_scene_randomly(uint32_t seed) {
     demo_imrt_params.phase = pt_xor_rng_rand_range(&rng, 0.0, 1.0);
     demo_imrt_params.roughness_min = pt_xor_rng_rand_range(&rng, 0.35, 0.65);
 
-    PT_Texture checker_texture =
-        demo_custom_texture(demo_checker_sample, &demo_checker_params);
-    PT_Texture stripe_texture =
-        demo_custom_texture(demo_stripe_sample, &demo_stripe_params);
-    PT_Texture normal_texture =
-        demo_custom_texture(demo_normal_sample, &demo_normal_params);
-    PT_Texture imrt_texture =
-        demo_custom_texture(demo_imrt_sample, &demo_imrt_params);
+    PT_Texture checker_texture = demo_custom_texture(demo_checker_sample, &demo_checker_params);
+    PT_Texture stripe_texture = demo_custom_texture(demo_stripe_sample, &demo_stripe_params);
+    PT_Texture normal_texture = demo_custom_texture(demo_normal_sample, &demo_normal_params);
+    PT_Texture imrt_texture = demo_custom_texture(demo_imrt_sample, &demo_imrt_params);
 
     PT_ObjectId checker_texture_id = demo_add_color_texture(&checker_texture);
     PT_ObjectId stripe_texture_id = demo_add_color_texture(&stripe_texture);
@@ -260,11 +257,7 @@ void demo_create_programmatic_assets_and_scene_randomly(uint32_t seed) {
     PT_ObjectId emission_material_id = demo_add_material(&emission_material);
 
     PT_Plane ground = pt_plane_create(
-        (PT_Vector3D){0.0, -1.0, 0.0},
-        (PT_Vector3D){1.0, 0.0, 0.0},
-        (PT_Vector3D){0.0, 0.0, -1.0},
-        1.0,
-        1.0);
+        (PT_Vector3D){0.0, -1.0, 0.0}, (PT_Vector3D){1.0, 0.0, 0.0}, (PT_Vector3D){0.0, 0.0, -1.0}, 1.0, 1.0);
     PT_Shape ground_shape = pt_shape_plane_create(ground, floor_material_id);
     demo_add_shape(&ground_shape);
 
@@ -274,9 +267,7 @@ void demo_create_programmatic_assets_and_scene_randomly(uint32_t seed) {
             0.0,
             pt_xor_rng_rand_range(&rng, -0.15, 0.15),
         },
-        1.0,
-        diffuse_material_id,
-        false);
+        1.0, diffuse_material_id, false);
 
     demo_add_sphere(
         (PT_Vector3D){
@@ -284,9 +275,7 @@ void demo_create_programmatic_assets_and_scene_randomly(uint32_t seed) {
             -0.25,
             0.75 + pt_xor_rng_rand_range(&rng, -0.15, 0.15),
         },
-        0.75,
-        metal_material_id,
-        false);
+        0.75, metal_material_id, false);
 
     demo_add_sphere(
         (PT_Vector3D){
@@ -294,9 +283,7 @@ void demo_create_programmatic_assets_and_scene_randomly(uint32_t seed) {
             -0.05,
             -0.2 + pt_xor_rng_rand_range(&rng, -0.15, 0.15),
         },
-        0.95,
-        glass_material_id,
-        true);
+        0.95, glass_material_id, true);
 
     demo_add_sphere(
         (PT_Vector3D){
@@ -304,30 +291,20 @@ void demo_create_programmatic_assets_and_scene_randomly(uint32_t seed) {
             2.1 + pt_xor_rng_rand_range(&rng, -0.2, 0.2),
             -1.2 + pt_xor_rng_rand_range(&rng, -0.2, 0.2),
         },
-        0.28,
-        emission_material_id,
-        false);
+        0.28, emission_material_id, false);
 
     PT_Triangle triangle = pt_triangle_create(
-        (PT_Vector3D){2.45, 0.15, -1.75},
-        (PT_Vector3D){3.35, 0.45, -2.15},
-        (PT_Vector3D){2.70, 1.25, -1.95},
-        (PT_Vector2D){0.0, 0.0},
-        (PT_Vector2D){1.0, 0.0},
-        (PT_Vector2D){0.5, 1.0});
+        (PT_Vector3D){2.45, 0.15, -1.75}, (PT_Vector3D){3.35, 0.45, -2.15}, (PT_Vector3D){2.70, 1.25, -1.95},
+        (PT_Vector2D){0.0, 0.0}, (PT_Vector2D){1.0, 0.0}, (PT_Vector2D){0.5, 1.0});
     PT_Shape triangle_shape = pt_shape_triangle_create(triangle, diffuse_material_id);
     demo_add_shape(&triangle_shape);
 
     PT_Light sun = pt_light_parallel_create(
-        (PT_Color){1.0, 0.94, 0.85},
-        pt_xor_rng_rand_range(&rng, 1.5, 2.5),
-        (PT_Vector3D){-0.4, -1.0, -0.3});
+        (PT_Color){1.0, 0.94, 0.85}, pt_xor_rng_rand_range(&rng, 1.5, 2.5), (PT_Vector3D){-0.4, -1.0, -0.3});
     assert(pt_scene_add_light(&DEMO_SCENE, &sun) != PT_OBJECT_ID_INVALID);
 
     PT_Light fill = pt_light_point_create(
-        (PT_Color){0.55, 0.70, 1.0},
-        pt_xor_rng_rand_range(&rng, 3.0, 6.0),
-        (PT_Vector3D){2.8, 2.8, 2.2},
+        (PT_Color){0.55, 0.70, 1.0}, pt_xor_rng_rand_range(&rng, 3.0, 6.0), (PT_Vector3D){2.8, 2.8, 2.2},
         (PT_Vector3D){1.0, 0.05, 0.02});
     assert(pt_scene_add_light(&DEMO_SCENE, &fill) != PT_OBJECT_ID_INVALID);
 

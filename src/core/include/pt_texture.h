@@ -11,7 +11,7 @@ typedef enum {
 } PT_TextureKind;
 
 typedef struct PT_ImageTexture {
-    const uint8_t* pixels;
+    uint8_t* pixels;
     int width, height, channels;
 } PT_ImageTexture;
 
@@ -20,21 +20,29 @@ typedef struct PT_Texture {
     union PT_TextureUnion {
         PT_ImageTexture image;
         struct PT_TextureCustom {
-            PT_ColorSample (*sample)(const void* params, const PT_HitRecord* hit);
+            PT_ColorSample (*sample)(const void* params, double u, double v);
             const void* params;
         } custom;
     } as;
 } PT_Texture;
 
-PT_ColorSample pt_texture_sample(const PT_Texture* texture, const PT_HitRecord* hit);
-PT_ColorSample pt_image_texture_sample(const PT_ImageTexture* texture, const PT_HitRecord* hit);
+typedef struct PT_BakedTexture {
+    uint8_t* pixels;  // RGBA
+    int width, height;
+} PT_BakedTexture;
+
+PT_ColorSample pt_texture_sample(const PT_Texture* texture, double u, double v);
+PT_ColorSample pt_image_texture_sample(const PT_ImageTexture* texture, double u, double v);
+
+PT_BakedTexture pt_baked_texture_create(const PT_Texture* src, int width, int height);
+void pt_baked_texture_destroy(PT_BakedTexture* self);
 
 typedef struct PT_ColorTexture {
     PT_Texture data;
     PT_ColorSpace color_space;
 } PT_ColorTexture;
 
-PT_ColorSample pt_color_texture_sample(const PT_ColorTexture* texture, const PT_HitRecord* hit);
+PT_ColorSample pt_color_texture_sample(const PT_ColorTexture* texture, double u, double v);
 
 typedef struct PT_NormalTexture {
     PT_Texture data;
@@ -42,6 +50,7 @@ typedef struct PT_NormalTexture {
     double strength;
 } PT_NormalTexture;
 
-PT_Vector3D pt_normal_texture_sample(const PT_NormalTexture* texture, const PT_HitRecord* hit);
+// Returns a tangent-space normal. Apply it to shading with pt_tbn_apply_normal().
+PT_Vector3D pt_normal_texture_sample(const PT_NormalTexture* texture, double u, double v);
 
 #endif  // PT_TEXTURE_H

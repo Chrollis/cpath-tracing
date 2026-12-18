@@ -1,6 +1,7 @@
 #include "pt_pbr.h"
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 #define CHECK(condition)                                                       \
     do {                                                                       \
@@ -31,10 +32,89 @@ static bool vector_near(PT_Vector3D a, PT_Vector3D b) {
     return near(a.x, b.x) && near(a.y, b.y) && near(a.z, b.z);
 }
 
-static PT_ColorSample sample_tilted_normal(const void* params, const PT_HitRecord* hit) {
+static PT_ColorSample sample_tilted_normal(const void* params, double u, double v) {
     (void)params;
-    (void)hit;
+    (void)u;
+    (void)v;
     return (PT_ColorSample){(PT_Color){0.5, 0.75, 1.0}, 1.0};
+}
+
+static PT_ColorSample sample_uv_texture(const void* params, double u, double v) {
+    (void)params;
+    return (PT_ColorSample){(PT_Color){u, v, 0.25}, 0.75};
+}
+
+static PT_ColorSample sample_normal_texture_uv(const void* params, double u, double v) {
+    (void)params;
+    (void)u;
+    (void)v;
+    return (PT_ColorSample){(PT_Color){0.75, 0.25, 1.0}, 1.0};
+}
+
+static int test_texture_uv_api(void) {
+    PT_Texture custom = {
+        .kind = PT_TEXTURE_CUSTOM,
+        .as.custom.sample = sample_uv_texture,
+        .as.custom.params = NULL,
+    };
+    PT_ColorSample sampled = pt_texture_sample(&custom, 0.125, 0.75);
+    CHECK(near(sampled.rgb.r, 0.125) && near(sampled.rgb.g, 0.75) && near(sampled.rgb.b, 0.25));
+    CHECK(near(sampled.alpha, 0.75));
+
+    uint8_t pixels[2 * 2 * 4] = {
+        255, 0, 0, 255, 0, 255, 0, 255,
+        0, 0, 255, 255, 255, 255, 255, 128,
+    };
+    PT_ImageTexture image = {pixels, 2, 2, 4};
+    sampled = pt_image_texture_sample(&image, 0.25, 0.25);
+    CHECK(near(sampled.rgb.r, 1.0) && near(sampled.rgb.g, 0.0) && near(sampled.rgb.b, 0.0));
+    sampled = pt_image_texture_sample(&image, 1.25, 0.75);
+    CHECK(near(sampled.rgb.r, 0.0) && near(sampled.rgb.g, 0.0) && near(sampled.rgb.b, 1.0));
+
+    PT_ColorTexture color_texture = {
+        .data = custom,
+        .color_space = PT_COLOR_SPACE_SRGB,
+    };
+    sampled = pt_color_texture_sample(&color_texture, 0.5, 0.25);
+    PT_Color expected_color = pt_color_srgb_to_linear((PT_Color){0.5, 0.25, 0.25});
+    CHECK(near(sampled.rgb.r, expected_color.r) && near(sampled.rgb.g, expected_color.g));
+
+    PT_Texture normal_source = {
+        .kind = PT_TEXTURE_CUSTOM,
+        .as.custom.sample = sample_normal_texture_uv,
+        .as.custom.params = NULL,
+    };
+    PT_NormalTexture normal_texture = {
+        .data = normal_source,
+        .flip_y = true,
+        .strength = 0.5,
+    };
+    PT_Vector3D tangent_normal = pt_normal_texture_sample(&normal_texture, 0.25, 0.5);
+    CHECK(near(tangent_normal.x, 0.25) && near(tangent_normal.y, 0.25) && near(tangent_normal.z, 1.0));
+
+    PT_TBN tbn = {
+        .normal = {0.0, 1.0, 0.0},
+        .tangent = {1.0, 0.0, 0.0},
+        .bitangent = {0.0, 0.0, -1.0},
+    };
+    PT_Vector3D normal = pt_tbn_apply_normal(&tbn, (PT_Vector3D){0.25, 0.25, 1.0});
+    PT_Vector3D expected = pt_vector3d_unit((PT_Vector3D){0.25, 1.0, -0.25});
+    CHECK(vector_near(normal, expected));
+    return 0;
+}
+
+static int test_rgba8_encoding(void) {
+    PT_Color color = {10.0 / 255.0, 20.0 / 255.0, 30.0 / 255.0};
+    uint32_t packed = pt_color_to_R8G8B8A8(color);
+    uint8_t bytes[4] = {0};
+    memcpy(bytes, &packed, sizeof(bytes));
+    CHECK(bytes[0] == 10 && bytes[1] == 20 && bytes[2] == 30 && bytes[3] == 255);
+
+    PT_ColorSample sample = {color, 128.0 / 255.0};
+    packed = pt_color_sample_to_R8G8B8A8(sample);
+    memcpy(bytes, &packed, sizeof(bytes));
+    CHECK(bytes[0] == 10 && bytes[1] == 20 && bytes[2] == 30 && bytes[3] == 128);
+    return 0;
 }
 
 static int test_prepare(void) {
@@ -333,6 +413,8 @@ static int test_scatter(void) {
 }
 
 int main(void) {
+    CHECK(test_texture_uv_api() == 0);
+    CHECK(test_rgba8_encoding() == 0);
     CHECK(test_prepare() == 0);
     CHECK(test_ggx_distribution() == 0);
     CHECK(test_ggx_geometry() == 0);

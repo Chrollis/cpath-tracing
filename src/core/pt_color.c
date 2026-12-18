@@ -1,6 +1,7 @@
 #include "pt_color.h"
 #include <assert.h>
 #include <math.h>
+#include <string.h>
 #include "pt_maths.h"
 
 const PT_Color PT_COLOR_WHITE = {1.0, 1.0, 1.0};
@@ -93,4 +94,34 @@ PT_Color pt_color_linear_to_srgb(PT_Color c) {
         pt_linear_channel_to_srgb(c.g),
         pt_linear_channel_to_srgb(c.b),
     };
+}
+
+static inline uint8_t pt_color_double_to_uint8(double x) {
+    if (x <= 0.0) return 0;
+    if (x >= 1.0) return 255;
+    return (uint8_t)floor(x * 255.0 + 0.5);
+}
+
+uint32_t pt_color_to_R8G8B8A8(PT_Color c) {
+    uint8_t bytes[4] = {
+        pt_color_double_to_uint8(c.r),
+        pt_color_double_to_uint8(c.g),
+        pt_color_double_to_uint8(c.b),
+        255u,
+    };
+    uint32_t packed = 0;
+    memcpy(&packed, bytes, sizeof(bytes));
+    return packed;
+}
+
+uint32_t pt_color_sample_to_R8G8B8A8(PT_ColorSample c) {
+    uint8_t bytes[4] = {
+        pt_color_double_to_uint8(c.rgb.r),
+        pt_color_double_to_uint8(c.rgb.g),
+        pt_color_double_to_uint8(c.rgb.b),
+        pt_color_double_to_uint8(c.alpha),
+    };
+    uint32_t packed = 0;
+    memcpy(&packed, bytes, sizeof(bytes));
+    return packed;
 }

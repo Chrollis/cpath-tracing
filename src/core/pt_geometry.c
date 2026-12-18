@@ -152,3 +152,12 @@ PT_Ray pt_ray_offset(PT_Ray ray, double offset) {
     ray.ori = pt_ray_at(ray, offset);
     return ray;
 }
+
+PT_Vector3D pt_tbn_apply_normal(const PT_TBN* tbn, PT_Vector3D tangent_normal) {
+    assert(tbn != NULL);
+    return pt_vector3d_unit(pt_vector3d_add(
+        pt_vector3d_mul(tbn->tangent, tangent_normal.x),
+        pt_vector3d_add(
+            pt_vector3d_mul(tbn->bitangent, tangent_normal.y),
+            pt_vector3d_mul(tbn->normal, tangent_normal.z))));
+}
