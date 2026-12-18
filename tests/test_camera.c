@@ -107,14 +107,14 @@ static int test_matrices(void) {
     CHECK(near(origin_view.x, 0.0) && near(origin_view.y, 0.0) && near(origin_view.z, 0.0));
     CHECK(near(look_view.x, 0.0) && near(look_view.y, 0.0) && near(look_view.z, -5.0));
 
-    PT_Matrix4D proj = pt_camera_projection_matrix(&cam, &basis);
+    PT_Matrix4D proj = pt_camera_projection_matrix(&cam);
     PT_Vector4D near_clip = pt_matrix4d_transform_vec(&proj, (PT_Vector4D){0.0, 0.0, -1.0, 1.0});
     PT_Vector4D far_clip = pt_matrix4d_transform_vec(&proj, (PT_Vector4D){0.0, 0.0, -101.0, 1.0});
     CHECK(near(near_clip.z, -near_clip.w));
     CHECK(near(far_clip.z, far_clip.w));
 
     cam.kind = PT_PROJECTION_ORTHOGONAL;
-    proj = pt_camera_projection_matrix(&cam, &basis);
+    proj = pt_camera_projection_matrix(&cam);
     PT_Vector4D ortho_near = pt_matrix4d_transform_vec(&proj, (PT_Vector4D){1.0, 1.0, -1.0, 1.0});
     PT_Vector4D ortho_far = pt_matrix4d_transform_vec(&proj, (PT_Vector4D){1.0, 1.0, -101.0, 1.0});
     CHECK(near(ortho_near.x, 0.5) && near(ortho_near.y, 1.0) && near(ortho_near.z, -1.0));

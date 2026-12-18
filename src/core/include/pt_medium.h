@@ -22,13 +22,13 @@ typedef struct PT_MediumStack {
     PT_List items;
 } PT_MediumStack;
 
-PT_MediumStack pt_medium_stack_create(size_t reserve_capacity);
+PT_MediumStack pt_medium_stack_create(int reserve_capacity);
 
 void pt_medium_stack_destroy(PT_MediumStack* self);
 void pt_medium_stack_clear(PT_MediumStack* self);
 
 bool pt_medium_stack_empty(const PT_MediumStack* self);
-size_t pt_medium_stack_size(const PT_MediumStack* self);
+int pt_medium_stack_size(const PT_MediumStack* self);
 
 PT_MediumEntry pt_medium_stack_top(PT_MediumStack* self);
 PT_MediumEntry pt_medium_stack_below_top(PT_MediumStack* self);

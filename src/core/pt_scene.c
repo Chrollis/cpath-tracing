@@ -46,10 +46,10 @@ PT_Scene pt_scene_create(PT_SceneKind kind, PT_SceneAccelParams params) {
 void pt_scene_destroy(PT_Scene* self) {
     assert(self != NULL);
     pt_scene_destroy_accel(self);
-    for (size_t i = 0; i < PT_SCENE_SHAPE_SLOT_MAX_SIZE; ++i) {
+    for (int i = 0; i < PT_SCENE_SHAPE_SLOT_MAX_SIZE; ++i) {
         free(self->shape_slots[i]);
     }
-    for (size_t i = 0; i < PT_SCENE_LIGHT_SLOT_MAX_SIZE; ++i) {
+    for (int i = 0; i < PT_SCENE_LIGHT_SLOT_MAX_SIZE; ++i) {
         free(self->light_slots[i]);
     }
     *self = (PT_Scene){0};
@@ -82,11 +82,11 @@ bool pt_scene_intersect(const PT_Scene* self, PT_Ray ray, double t_mn, double t_
     double closest_unbounded_t = t_mx;
     bool hit_unbounded = false;
     PT_HitRecord unbounded_rec = {0};
-    for (size_t slot = PT_SCENE_BOUNDED_SHAPE_MAX_SIZE; slot < PT_SCENE_SHAPE_SLOT_MAX_SIZE; ++slot) {
+    for (int slot = PT_SCENE_BOUNDED_SHAPE_MAX_SIZE; slot < PT_SCENE_SHAPE_SLOT_MAX_SIZE; ++slot) {
         const PT_Shape* shape = self->shape_slots[slot];
         if (shape == NULL) continue;
         PT_HitRecord candidate = {0};
-        candidate.object_id = (PT_ObjectId)slot;
+        candidate.object_id = slot;
         if (pt_shape_intersect(shape, ray, t_mn, closest_unbounded_t, &candidate)) {
             closest_unbounded_t = candidate.t;
             unbounded_rec = candidate;
@@ -138,7 +138,7 @@ bool pt_scene_any_hit(const PT_Scene* self, PT_Ray ray, double t_mn, double t_mx
     assert(!pt_scene_dirty(self));
     if (pt_scene_dirty(self)) return false;
 
-    for (size_t slot = PT_SCENE_BOUNDED_SHAPE_MAX_SIZE; slot < PT_SCENE_SHAPE_SLOT_MAX_SIZE; ++slot) {
+    for (int slot = PT_SCENE_BOUNDED_SHAPE_MAX_SIZE; slot < PT_SCENE_SHAPE_SLOT_MAX_SIZE; ++slot) {
         const PT_Shape* shape = self->shape_slots[slot];
         if (shape == NULL) continue;
         if (pt_shape_any_hit(shape, ray, t_mn, t_mx)) return true;
@@ -157,14 +157,14 @@ bool pt_scene_any_hit(const PT_Scene* self, PT_Ray ray, double t_mn, double t_mx
 }
 
 static PT_ObjectId pt_scene_add_shape_to_region(
-    PT_Scene* self, size_t slot_begin, size_t slot_capacity, size_t* count, size_t* next_slot, const PT_Shape* shape) {
+    PT_Scene* self, int slot_begin, int slot_capacity, int* count, int* next_slot, const PT_Shape* shape) {
     assert(self != NULL && shape != NULL && count != NULL && next_slot != NULL);
     assert(slot_begin + slot_capacity <= PT_SCENE_SHAPE_SLOT_MAX_SIZE);
     if (*count >= slot_capacity) return PT_OBJECT_ID_INVALID;
 
-    size_t local = *next_slot;
-    for (size_t scanned = 0; scanned < slot_capacity; ++scanned) {
-        size_t slot = slot_begin + local;
+    int local = *next_slot;
+    for (int scanned = 0; scanned < slot_capacity; ++scanned) {
+        int slot = slot_begin + local;
         if (self->shape_slots[slot] == NULL) {
             PT_Shape* stored = (PT_Shape*)malloc(sizeof(PT_Shape));
             assert(stored != NULL);
@@ -173,7 +173,7 @@ static PT_ObjectId pt_scene_add_shape_to_region(
             *count += 1;
             *next_slot = (local + 1) % slot_capacity;
             self->flags |= PT_SCENE_FLAG_DIRTY;
-            return (PT_ObjectId)slot;
+            return slot;
         }
         local = (local + 1) % slot_capacity;
     }
@@ -203,15 +203,15 @@ PT_ObjectId pt_scene_add_shape(PT_Scene* self, const PT_Shape* obj) {
 
 const PT_Shape* pt_scene_get_shape(const PT_Scene* self, PT_ObjectId id) {
     assert(self != NULL);
-    if (id >= (PT_ObjectId)PT_SCENE_SHAPE_SLOT_MAX_SIZE) return NULL;
-    return self->shape_slots[(size_t)id];
+    if (id < 0 || id >= PT_SCENE_SHAPE_SLOT_MAX_SIZE) return NULL;
+    return self->shape_slots[id];
 }
 
 bool pt_scene_remove_shape(PT_Scene* self, PT_ObjectId id) {
     assert(self != NULL);
-    if (id >= (PT_ObjectId)PT_SCENE_SHAPE_SLOT_MAX_SIZE) return false;
+    if (id < 0 || id >= PT_SCENE_SHAPE_SLOT_MAX_SIZE) return false;
 
-    size_t slot = (size_t)id;
+    int slot = id;
     if (self->shape_slots[slot] == NULL) return false;
 
     free(self->shape_slots[slot]);
@@ -233,8 +233,8 @@ static PT_ObjectId pt_scene_add_light_helper(PT_Scene* self, const PT_Light* lig
     assert(self != NULL && light != NULL);
     if (self->light_count >= PT_SCENE_LIGHT_SLOT_MAX_SIZE) return PT_OBJECT_ID_INVALID;
 
-    size_t slot = self->next_light_slot;
-    for (size_t scanned = 0; scanned < PT_SCENE_LIGHT_SLOT_MAX_SIZE; ++scanned) {
+    int slot = self->next_light_slot;
+    for (int scanned = 0; scanned < PT_SCENE_LIGHT_SLOT_MAX_SIZE; ++scanned) {
         if (self->light_slots[slot] == NULL) {
             PT_Light* stored = (PT_Light*)malloc(sizeof(PT_Light));
             assert(stored != NULL);
@@ -242,7 +242,7 @@ static PT_ObjectId pt_scene_add_light_helper(PT_Scene* self, const PT_Light* lig
             self->light_slots[slot] = stored;
             self->light_count += 1;
             self->next_light_slot = (slot + 1) % PT_SCENE_LIGHT_SLOT_MAX_SIZE;
-            return (PT_ObjectId)slot;
+            return slot;
         }
         slot = (slot + 1) % PT_SCENE_LIGHT_SLOT_MAX_SIZE;
     }
@@ -257,15 +257,15 @@ PT_ObjectId pt_scene_add_light(PT_Scene* self, const PT_Light* lit) {
 
 const PT_Light* pt_scene_get_light(const PT_Scene* self, PT_ObjectId id) {
     assert(self != NULL);
-    if (id >= (PT_ObjectId)PT_SCENE_LIGHT_SLOT_MAX_SIZE) return NULL;
-    return self->light_slots[(size_t)id];
+    if (id < 0 || id >= PT_SCENE_LIGHT_SLOT_MAX_SIZE) return NULL;
+    return self->light_slots[id];
 }
 
 bool pt_scene_remove_light(PT_Scene* self, PT_ObjectId id) {
     assert(self != NULL);
-    if (id >= (PT_ObjectId)PT_SCENE_LIGHT_SLOT_MAX_SIZE) return false;
+    if (id < 0 || id >= PT_SCENE_LIGHT_SLOT_MAX_SIZE) return false;
 
-    size_t slot = (size_t)id;
+    int slot = id;
     if (self->light_slots[slot] == NULL) return false;
 
     free(self->light_slots[slot]);

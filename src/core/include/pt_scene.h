@@ -21,8 +21,8 @@ typedef enum {
 #define PT_SCENE_LIGHT_SLOT_MAX_SIZE 128
 
 typedef struct PT_SceneAccelParams {
-    size_t bvh_leaf_size;
-    size_t uss_nx, uss_ny, uss_nz;
+    int bvh_leaf_size;
+    int uss_nx, uss_ny, uss_nz;
 } PT_SceneAccelParams;
 
 typedef struct PT_Scene {
@@ -31,8 +31,8 @@ typedef struct PT_Scene {
 
     PT_Shape* shape_slots[PT_SCENE_SHAPE_SLOT_MAX_SIZE];
     PT_Light* light_slots[PT_SCENE_LIGHT_SLOT_MAX_SIZE];
-    size_t bounded_shape_count, unbounded_shape_count, light_count;
-    size_t next_bounded_shape_slot, next_unbounded_shape_slot, next_light_slot;
+    int bounded_shape_count, unbounded_shape_count, light_count;
+    int next_bounded_shape_slot, next_unbounded_shape_slot, next_light_slot;
 
     PT_SceneAccelParams params;
     union PT_SceneAccel {

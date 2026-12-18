@@ -13,8 +13,9 @@ PT_Color pt_path_trace_ray(
     const PT_AssetLib* assets,
     PT_Ray ray,
     PT_XorRng* rng,
-    size_t min_depth,
-    size_t max_depth,
+    PT_MediumStack* medium,
+    int min_depth,
+    int max_depth,
     bool enable_shadows);
 
 #endif  // PT_PATH_H

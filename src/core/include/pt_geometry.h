@@ -14,9 +14,9 @@ typedef struct PT_Ray {
     PT_Vector3D ori, dir, inv_dir;
 } PT_Ray;
 
-typedef uint64_t PT_ObjectId;
+typedef int PT_ObjectId;
 
-#define PT_OBJECT_ID_INVALID UINT64_MAX
+#define PT_OBJECT_ID_INVALID (-1)
 
 #define PT_HIT_FLAG_FRONT_FACE 1u
 #define PT_HIT_FLAG_SOLID 2u

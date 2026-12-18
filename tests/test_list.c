@@ -10,7 +10,7 @@
         }                                                                      \
     } while (0)
 
-static int value_at(PT_List* list, size_t index) {
+static int value_at(PT_List* list, int index) {
     return *(int*)pt_list_get(list, index);
 }
 
@@ -18,16 +18,16 @@ static bool is_even(const void* value) {
     return (*(const int*)value % 2) == 0;
 }
 
-static int check_values(PT_List* list, const int* expected, size_t count) {
+static int check_values(PT_List* list, const int* expected, int count) {
     bool equal = list->size == count;
-    for (size_t i = 0; equal && i < count; ++i) {
+    for (int i = 0; equal && i < count; ++i) {
         equal = value_at(list, i) == expected[i];
     }
     if (!equal) {
         fprintf(stderr, "expected:");
-        for (size_t i = 0; i < count; ++i) fprintf(stderr, " %d", expected[i]);
+        for (int i = 0; i < count; ++i) fprintf(stderr, " %d", expected[i]);
         fprintf(stderr, "\nactual:  ");
-        for (size_t i = 0; i < list->size; ++i) {
+        for (int i = 0; i < list->size; ++i) {
             fprintf(stderr, " %d", value_at(list, i));
         }
         fprintf(stderr, "\n");
@@ -38,14 +38,14 @@ static int check_values(PT_List* list, const int* expected, size_t count) {
 int main(void) {
     {
         int probe_values[] = {20, 30, 40};
-        PT_List probe = pt_list_create(3, probe_values, sizeof(int));
+        PT_List probe = pt_list_create(3, probe_values, (int)sizeof(int));
         const int expected[] = {20, 20, 20};
         CHECK(check_values(&probe, expected, 3));
         pt_list_destroy(&probe);
     }
 
     int initial = 5;
-    PT_List list = pt_list_create(0, NULL, sizeof(int));
+    PT_List list = pt_list_create(0, NULL, (int)sizeof(int));
     pt_list_resize(&list, 3, &initial);
     pt_list_push_back(&list, pt_list_get(&list, 0));
     {
@@ -61,7 +61,7 @@ int main(void) {
     }
 
     int seed = 10;
-    PT_List self_insert = pt_list_create(2, &seed, sizeof(int));
+    PT_List self_insert = pt_list_create(2, &seed, (int)sizeof(int));
     pt_list_insert(&self_insert, 0, pt_list_get(&self_insert, 0));
     {
         const int expected[] = {10, 10, 10};
@@ -71,7 +71,7 @@ int main(void) {
     int nine = 9;
     pt_list_insert(&self_insert, 1, &nine);
     int source_values[] = {20, 30, 40};
-    PT_List source = pt_list_create(3, source_values, sizeof(int));
+    PT_List source = pt_list_create(3, source_values, (int)sizeof(int));
     *(int*)pt_list_get(&source, 1) = 30;
     *(int*)pt_list_get(&source, 2) = 40;
     CHECK(check_values(&source, source_values, 3));
@@ -104,8 +104,8 @@ int main(void) {
 
     int odd = 1;
     pt_list_resize(&source, 6, &odd);
-    for (size_t i = 0; i < source.size; ++i) {
-        *(int*)pt_list_get(&source, i) = (int)i + 1;
+    for (int i = 0; i < source.size; ++i) {
+        *(int*)pt_list_get(&source, i) = i + 1;
     }
     CHECK(pt_list_erase_if(&source, is_even) == 3);
     {

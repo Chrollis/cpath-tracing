@@ -1,5 +1,6 @@
 #include "pt_texture.h"
 #include <assert.h>
+#include <limits.h>
 #include <math.h>
 
 PT_ColorSample pt_texture_sample(const PT_Texture* texture, const PT_HitRecord* hit) {
@@ -19,6 +20,8 @@ PT_ColorSample pt_image_texture_sample(const PT_ImageTexture* texture, const PT_
     assert(texture != NULL && hit != NULL);
     assert(texture->pixels != NULL);
     assert(texture->width > 0 && texture->height > 0);
+    assert(texture->channels >= 1 && texture->channels <= 4);
+    assert(texture->height <= INT_MAX / texture->width / texture->channels);
 
     double u = hit->u - floor(hit->u);
     double v = hit->v - floor(hit->v);
@@ -27,10 +30,10 @@ PT_ColorSample pt_image_texture_sample(const PT_ImageTexture* texture, const PT_
 
     if (x < 0) x = 0;
     if (y < 0) y = 0;
-    if (x >= (int)texture->width) x = (int)texture->width - 1;
-    if (y >= (int)texture->height) y = (int)texture->height - 1;
+    if (x >= texture->width) x = texture->width - 1;
+    if (y >= texture->height) y = texture->height - 1;
 
-    size_t index = ((size_t)y * texture->width + (size_t)x) * texture->channels;
+    int index = (y * texture->width + x) * texture->channels;
     const uint8_t* pixel = &texture->pixels[index];
     double inv = 1.0 / 255.0;
     PT_ColorSample raw = (PT_ColorSample){PT_COLOR_BLACK, 1.0};

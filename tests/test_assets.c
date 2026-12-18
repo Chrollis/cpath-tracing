@@ -19,7 +19,14 @@ int main(void) {
     CHECK(pt_asset_lib_get_texture(&lib, 0) == NULL);
     CHECK(pt_asset_lib_get_color_texture(&lib, 0) == NULL);
     CHECK(pt_asset_lib_get_normal_texture(&lib, 0) == NULL);
+    CHECK(pt_asset_lib_get_material(&lib, PT_OBJECT_ID_INVALID) == NULL);
+    CHECK(pt_asset_lib_get_texture(&lib, PT_OBJECT_ID_INVALID) == NULL);
+    CHECK(pt_asset_lib_get_color_texture(&lib, PT_OBJECT_ID_INVALID) == NULL);
+    CHECK(pt_asset_lib_get_normal_texture(&lib, PT_OBJECT_ID_INVALID) == NULL);
     CHECK(!pt_asset_lib_remove_material(&lib, PT_OBJECT_ID_INVALID));
+    CHECK(!pt_asset_lib_remove_texture(&lib, PT_OBJECT_ID_INVALID));
+    CHECK(!pt_asset_lib_remove_color_texture(&lib, PT_OBJECT_ID_INVALID));
+    CHECK(!pt_asset_lib_remove_normal_texture(&lib, PT_OBJECT_ID_INVALID));
     CHECK(!pt_asset_lib_remove_texture(&lib, PT_ASSET_LIB_TEXTURE_MAX_SIZE));
 
     int custom_params = 123;

@@ -21,7 +21,7 @@ static PT_Vector3D normalize3(PT_Vector3D vector) {
 
 static bool linear_intersect(
     PT_Shape* const* slots,
-    size_t slot_count,
+    int slot_count,
     PT_Ray ray,
     double t_min,
     double t_max,
@@ -29,11 +29,11 @@ static bool linear_intersect(
 ) {
     bool hit = false;
     double closest = t_max;
-    for (size_t i = 0; i < slot_count; ++i) {
+    for (int i = 0; i < slot_count; ++i) {
         const PT_Shape* shape = slots[i];
         if (shape == NULL) continue;
         PT_HitRecord candidate = {0};
-        candidate.object_id = (PT_ObjectId)i;
+        candidate.object_id = i;
         if (pt_shape_intersect(shape, ray, t_min, closest, &candidate)) {
             *result = candidate;
             closest = candidate.t;
@@ -45,12 +45,12 @@ static bool linear_intersect(
 
 static bool linear_any_hit(
     PT_Shape* const* slots,
-    size_t slot_count,
+    int slot_count,
     PT_Ray ray,
     double t_min,
     double t_max
 ) {
-    for (size_t i = 0; i < slot_count; ++i) {
+    for (int i = 0; i < slot_count; ++i) {
         const PT_Shape* shape = slots[i];
         if (shape == NULL) continue;
         if (pt_shape_any_hit(shape, ray, t_min, t_max)) {
@@ -66,8 +66,8 @@ int main(void) {
     PT_Shape* slots[SLOT_COUNT] = {0};
     PT_XorRng rng = pt_xor_rng_from_seed(77);
 
-    size_t filled = 0;
-    for (size_t i = 0; i < SLOT_COUNT; ++i) {
+    int filled = 0;
+    for (int i = 0; i < SLOT_COUNT; ++i) {
         if (i % 5 == 2) continue;
 
         PT_Vector3D center = {
@@ -75,8 +75,7 @@ int main(void) {
             pt_xor_rng_rand_range(&rng, -8.0, 8.0),
             pt_xor_rng_rand_range(&rng, -10.0, 10.0),
         };
-        PT_Shape shape = pt_shape_sphere_create(
-            pt_sphere_create(center, 0.7), (uint32_t)filled);
+        PT_Shape shape = pt_shape_sphere_create(pt_sphere_create(center, 0.7), filled);
         PT_Shape* stored = (PT_Shape*)malloc(sizeof(PT_Shape));
         CHECK(stored != NULL);
         *stored = shape;
@@ -88,7 +87,7 @@ int main(void) {
     PT_USS uss = pt_uss_create(slots, SLOT_COUNT, 6, 6, 6);
     CHECK(uss.cells != NULL);
 
-    size_t hit_count = 0;
+    int hit_count = 0;
     for (int i = 0; i < 1000; ++i) {
         PT_Vector3D direction = normalize3((PT_Vector3D){
             pt_xor_rng_rand_range(&rng, -1.0, 1.0),
@@ -118,7 +117,7 @@ int main(void) {
     CHECK(hit_count > 0);
 
     pt_uss_destroy(&uss);
-    for (size_t i = 0; i < SLOT_COUNT; ++i) {
+    for (int i = 0; i < SLOT_COUNT; ++i) {
         free(slots[i]);
     }
     return 0;

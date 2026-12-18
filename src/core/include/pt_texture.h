@@ -12,7 +12,7 @@ typedef enum {
 
 typedef struct PT_ImageTexture {
     const uint8_t* pixels;
-    size_t width, height, channels;
+    int width, height, channels;
 } PT_ImageTexture;
 
 typedef struct PT_Texture {

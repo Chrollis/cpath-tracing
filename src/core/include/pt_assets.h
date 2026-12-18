@@ -16,8 +16,8 @@ typedef struct PT_AssetLib {
     PT_ColorTexture* color_textures[PT_ASSET_LIB_COLOR_TEXTURE_MAX_SIZE];
     PT_NormalTexture* normal_textures[PT_ASSET_LIB_NORMAL_TEXTURE_MAX_SIZE];
 
-    size_t material_count, texture_count, color_texture_count, normal_texture_count;
-    size_t next_material_slot, next_texture_slot, next_color_texture_slot, next_normal_texture_slot;
+    int material_count, texture_count, color_texture_count, normal_texture_count;
+    int next_material_slot, next_texture_slot, next_color_texture_slot, next_normal_texture_slot;
 } PT_AssetLib;
 
 PT_AssetLib pt_asset_lib_create(void);

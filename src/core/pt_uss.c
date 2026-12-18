@@ -1,17 +1,18 @@
 #include "pt_uss.h"
 #include <assert.h>
+#include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include "pt_shapes.h"
 
-PT_USS pt_uss_create(PT_Shape* const* slots, size_t slot_count, size_t nx, size_t ny, size_t nz) {
+PT_USS pt_uss_create(PT_Shape* const* slots, int slot_count, int nx, int ny, int nz) {
     assert(slots != NULL || slot_count == 0);
-    assert(nx != 0 && ny != 0 && nz != 0);
-    assert(nx <= SIZE_MAX / ny);
-    size_t xy = nx * ny;
-    assert(xy <= SIZE_MAX / nz);
-    size_t cell_count = xy * nz;
-    assert(cell_count <= SIZE_MAX / sizeof(PT_USSCell));
+    assert(slot_count >= 0 && nx > 0 && ny > 0 && nz > 0);
+    assert(nx <= INT_MAX / ny);
+    int xy = nx * ny;
+    assert(xy <= INT_MAX / nz);
+    int cell_count = xy * nz;
+    assert(cell_count <= INT_MAX / (int)sizeof(PT_USSCell));
 
     PT_USS uss = {0};
     uss.nx = nx;
@@ -21,7 +22,7 @@ PT_USS pt_uss_create(PT_Shape* const* slots, size_t slot_count, size_t nx, size_
 
     bool found = false;
     PT_AABB bounds = {0};
-    for (size_t i = 0; i < slot_count; ++i) {
+    for (int i = 0; i < slot_count; ++i) {
         const PT_Shape* shape = slots[i];
         if (shape == NULL) continue;
         PT_AABB shape_bounds = pt_shape_bounding_box(shape);
@@ -48,11 +49,11 @@ PT_USS pt_uss_create(PT_Shape* const* slots, size_t slot_count, size_t nx, size_
 
     uss.cells = (PT_USSCell*)calloc(cell_count, sizeof(PT_USSCell));
     assert(uss.cells != NULL);
-    for (size_t i = 0; i < cell_count; ++i) {
-        uss.cells[i].indices = pt_list_create(0, NULL, sizeof(size_t));
+    for (int i = 0; i < cell_count; ++i) {
+        uss.cells[i].indices = pt_list_create(0, NULL, (int)sizeof(int));
     }
 
-    for (size_t i = 0; i < slot_count; ++i) {
+    for (int i = 0; i < slot_count; ++i) {
         const PT_Shape* shape = slots[i];
         if (shape == NULL) continue;
         PT_AABB b = pt_shape_bounding_box(shape);
@@ -64,13 +65,13 @@ PT_USS pt_uss_create(PT_Shape* const* slots, size_t slot_count, size_t nx, size_
         double dz0 = (b.mn.z - uss.bounds.mn.z) * uss.inv_step.z;
         double dz1 = (b.mx.z - uss.bounds.mn.z) * uss.inv_step.z;
 
-        size_t ix0 = (size_t)floor(pt_clamp(dx0, 0.0, nx - 1.0)), ix1 = (size_t)floor(pt_clamp(dx1, 0.0, nx - 1.0));
-        size_t iy0 = (size_t)floor(pt_clamp(dy0, 0.0, ny - 1.0)), iy1 = (size_t)floor(pt_clamp(dy1, 0.0, ny - 1.0));
-        size_t iz0 = (size_t)floor(pt_clamp(dz0, 0.0, nz - 1.0)), iz1 = (size_t)floor(pt_clamp(dz1, 0.0, nz - 1.0));
+        int ix0 = (int)floor(pt_clamp(dx0, 0.0, nx - 1.0)), ix1 = (int)floor(pt_clamp(dx1, 0.0, nx - 1.0));
+        int iy0 = (int)floor(pt_clamp(dy0, 0.0, ny - 1.0)), iy1 = (int)floor(pt_clamp(dy1, 0.0, ny - 1.0));
+        int iz0 = (int)floor(pt_clamp(dz0, 0.0, nz - 1.0)), iz1 = (int)floor(pt_clamp(dz1, 0.0, nz - 1.0));
 
-        for (size_t ix = ix0; ix <= ix1; ++ix)
-            for (size_t iy = iy0; iy <= iy1; ++iy)
-                for (size_t iz = iz0; iz <= iz1; ++iz)
+        for (int ix = ix0; ix <= ix1; ++ix)
+            for (int iy = iy0; iy <= iy1; ++iy)
+                for (int iz = iz0; iz <= iz1; ++iz)
                     pt_list_push_back(&uss.cells[ix + nx * (iy + ny * iz)].indices, &i);
     }
     return uss;
@@ -79,7 +80,7 @@ PT_USS pt_uss_create(PT_Shape* const* slots, size_t slot_count, size_t nx, size_
 void pt_uss_destroy(PT_USS* self) {
     assert(self != NULL);
     if (self->cells != NULL) {
-        for (size_t i = 0; i < self->cell_count; ++i) {
+        for (int i = 0; i < self->cell_count; ++i) {
             pt_list_destroy(&self->cells[i].indices);
         }
     }
@@ -90,12 +91,12 @@ void pt_uss_destroy(PT_USS* self) {
 bool pt_uss_intersect(
     const PT_USS* self,
     PT_Shape* const* slots,
-    size_t slot_count,
+    int slot_count,
     PT_Ray ray,
     double t_mn,
     double t_mx,
     PT_HitRecord* rec) {
-    assert(self != NULL && slots != NULL && rec != NULL);
+    assert(self != NULL && slots != NULL && slot_count >= 0 && rec != NULL);
     if (self->cells == NULL) return false;
     double t_en, t_ex;
     if (!pt_aabb_hit(&self->bounds, ray, t_mn, t_mx, &t_en, &t_ex)) {
@@ -103,9 +104,9 @@ bool pt_uss_intersect(
     }
     PT_Vector3D p = pt_ray_at(ray, t_en);
     PT_Vector3D dp = pt_vector3d_sub(p, self->bounds.mn);
-    size_t ix = (size_t)floor(pt_clamp(dp.x * self->inv_step.x, 0.0, self->nx - 1.0));
-    size_t iy = (size_t)floor(pt_clamp(dp.y * self->inv_step.y, 0.0, self->ny - 1.0));
-    size_t iz = (size_t)floor(pt_clamp(dp.z * self->inv_step.z, 0.0, self->nz - 1.0));
+    int ix = (int)floor(pt_clamp(dp.x * self->inv_step.x, 0.0, self->nx - 1.0));
+    int iy = (int)floor(pt_clamp(dp.y * self->inv_step.y, 0.0, self->ny - 1.0));
+    int iz = (int)floor(pt_clamp(dp.z * self->inv_step.z, 0.0, self->nz - 1.0));
 
     double t = t_en;
     double closest_so_far = t_mx;
@@ -122,14 +123,14 @@ bool pt_uss_intersect(
         double shape_t_min = fmax(t_mn, t - PT_EPS);
         double shape_t_max = fmin(closest_so_far, cell_exit + PT_EPS);
         PT_List* cell_indices = &self->cells[ix + self->nx * (iy + self->ny * iz)].indices;
-        for (size_t i = 0; i < cell_indices->size; ++i) {
+        for (int i = 0; i < cell_indices->size; ++i) {
             PT_HitRecord candidate = {0};
-            size_t obj_index = *(const size_t*)pt_list_get_const(cell_indices, i);
-            assert(obj_index < slot_count);
-            if (obj_index >= slot_count) continue;
+            int obj_index = *(const int*)pt_list_get_const(cell_indices, i);
+            assert(obj_index >= 0 && obj_index < slot_count);
+            if (obj_index < 0 || obj_index >= slot_count) continue;
             const PT_Shape* obj = slots[obj_index];
             if (obj == NULL) continue;
-            candidate.object_id = (PT_ObjectId)obj_index;
+            candidate.object_id = obj_index;
             if (pt_shape_intersect(obj, ray, shape_t_min, shape_t_max, &candidate)) {
                 if (candidate.t < closest_so_far) {
                     closest_so_far = candidate.t;
@@ -174,11 +175,11 @@ bool pt_uss_intersect(
 bool pt_uss_any_hit(
     const PT_USS* self,
     PT_Shape* const* slots,
-    size_t slot_count,
+    int slot_count,
     PT_Ray ray,
     double t_mn,
     double t_mx) {
-    assert(self != NULL && slots != NULL);
+    assert(self != NULL && slots != NULL && slot_count >= 0);
     if (self->cells == NULL) return false;
     double t_en, t_ex;
     if (!pt_aabb_hit(&self->bounds, ray, t_mn, t_mx, &t_en, &t_ex)) {
@@ -186,9 +187,9 @@ bool pt_uss_any_hit(
     }
     PT_Vector3D p = pt_ray_at(ray, t_en);
     PT_Vector3D dp = pt_vector3d_sub(p, self->bounds.mn);
-    size_t ix = (size_t)floor(pt_clamp(dp.x * self->inv_step.x, 0.0, self->nx - 1.0));
-    size_t iy = (size_t)floor(pt_clamp(dp.y * self->inv_step.y, 0.0, self->ny - 1.0));
-    size_t iz = (size_t)floor(pt_clamp(dp.z * self->inv_step.z, 0.0, self->nz - 1.0));
+    int ix = (int)floor(pt_clamp(dp.x * self->inv_step.x, 0.0, self->nx - 1.0));
+    int iy = (int)floor(pt_clamp(dp.y * self->inv_step.y, 0.0, self->ny - 1.0));
+    int iz = (int)floor(pt_clamp(dp.z * self->inv_step.z, 0.0, self->nz - 1.0));
 
     double t = t_en;
     while (t <= t_ex) {
@@ -203,10 +204,10 @@ bool pt_uss_any_hit(
         double shape_t_min = fmax(t_mn, t - PT_EPS);
         double shape_t_max = fmin(t_mx, cell_exit + PT_EPS);
         PT_List* cell_indices = &self->cells[ix + self->nx * (iy + self->ny * iz)].indices;
-        for (size_t i = 0; i < cell_indices->size; ++i) {
-            size_t obj_index = *(const size_t*)pt_list_get_const(cell_indices, i);
-            assert(obj_index < slot_count);
-            if (obj_index >= slot_count) continue;
+        for (int i = 0; i < cell_indices->size; ++i) {
+            int obj_index = *(const int*)pt_list_get_const(cell_indices, i);
+            assert(obj_index >= 0 && obj_index < slot_count);
+            if (obj_index < 0 || obj_index >= slot_count) continue;
             const PT_Shape* obj = slots[obj_index];
             if (obj == NULL) continue;
 

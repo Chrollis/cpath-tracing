@@ -41,6 +41,7 @@ static int run_case(PT_SceneKind kind, PT_SceneAccelParams params, PT_SceneKind 
     PT_Scene scene = pt_scene_create(kind, params);
     CHECK(!pt_scene_dirty(&scene));
     CHECK(pt_scene_get_shape(&scene, 0) == NULL);
+    CHECK(pt_scene_get_shape(&scene, PT_OBJECT_ID_INVALID) == NULL);
     CHECK(!pt_scene_remove_shape(&scene, 0));
     CHECK(!pt_scene_remove_shape(&scene, PT_OBJECT_ID_INVALID));
 
@@ -137,6 +138,7 @@ static int run_light_case(void) {
     PT_SceneAccelParams params = {2, 0, 0, 0};
     PT_Scene scene = pt_scene_create(PT_SCENE_BVH, params);
     CHECK(!pt_scene_dirty(&scene));
+    CHECK(pt_scene_get_light(&scene, PT_OBJECT_ID_INVALID) == NULL);
 
     PT_Light point = pt_light_point_create(
         (PT_Color){1.0, 0.8, 0.6}, 1.0, (PT_Vector3D){0.0, 1.0, 0.0}, (PT_Vector3D){1.0, 0.0, 1.0});
@@ -174,8 +176,8 @@ static int run_light_case(void) {
     stored = pt_scene_get_light(&scene, reused);
     CHECK(stored != NULL && stored->strength == 0.5);
 
-    for (size_t i = 2; i < PT_SCENE_LIGHT_SLOT_MAX_SIZE; ++i) {
-        CHECK(pt_scene_add_light(&scene, &replacement) == (PT_ObjectId)i);
+    for (int i = 2; i < PT_SCENE_LIGHT_SLOT_MAX_SIZE; ++i) {
+        CHECK(pt_scene_add_light(&scene, &replacement) == i);
     }
     CHECK(pt_scene_add_light(&scene, &replacement) == PT_OBJECT_ID_INVALID);
     CHECK(scene.light_count == PT_SCENE_LIGHT_SLOT_MAX_SIZE);

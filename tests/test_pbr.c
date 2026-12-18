@@ -219,9 +219,10 @@ static int test_sample_ggx_reflection(void) {
     PT_Vector3D view_dir = {0.0, 1.0, 0.0};
     double alphas[] = {1e-8, 0.0625, 1.0};
 
-    for (size_t a = 0; a < sizeof(alphas) / sizeof(alphas[0]); ++a) {
-        size_t valid_count = 0;
-        for (size_t i = 0; i < 2000; ++i) {
+    int alpha_count = (int)(sizeof(alphas) / sizeof(alphas[0]));
+    for (int a = 0; a < alpha_count; ++a) {
+        int valid_count = 0;
+        for (int i = 0; i < 2000; ++i) {
             PT_Vector3D out_dir = {0};
             double pdf = 0.0;
             bool ok = pt_pbr_sample_ggx_reflection(
@@ -244,7 +245,7 @@ static int test_sample_ggx_reflection(void) {
     }
 
     double min_x = 1.0, max_x = -1.0, min_z = 1.0, max_z = -1.0;
-    for (size_t i = 0; i < 2000; ++i) {
+    for (int i = 0; i < 2000; ++i) {
         PT_Vector3D out_dir = {0};
         double pdf = 0.0;
         if (!pt_pbr_sample_ggx_reflection(&tbn, view_dir, 0.25, &rng, &out_dir, &pdf)) {
@@ -260,8 +261,8 @@ static int test_sample_ggx_reflection(void) {
 
     PT_TBN mirrored = tbn;
     mirrored.bitangent = (PT_Vector3D){0.0, 0.0, 1.0};
-    size_t mirrored_valid = 0;
-    for (size_t i = 0; i < 500; ++i) {
+    int mirrored_valid = 0;
+    for (int i = 0; i < 500; ++i) {
         PT_Vector3D out_dir = {0};
         double pdf = 0.0;
         if (!pt_pbr_sample_ggx_reflection(&mirrored, view_dir, 0.25, &rng, &out_dir, &pdf)) {
@@ -299,7 +300,7 @@ static int test_scatter(void) {
 
     PT_PBRScatterResult result = {0};
     bool ok = false;
-    for (size_t i = 0; i < 100 && !ok; ++i) {
+    for (int i = 0; i < 100 && !ok; ++i) {
         ok = pt_pbr_scatter(
             color, &tbn, props, &hit, incoming, PT_MEDIUM_AIR.ior, props.ior, &rng, &result);
     }
@@ -318,7 +319,7 @@ static int test_scatter(void) {
     props.metallic = 0.0;
     props.transmission = 1.0;
     bool got_transmit = false;
-    for (size_t i = 0; i < 100 && !got_transmit; ++i) {
+    for (int i = 0; i < 100 && !got_transmit; ++i) {
         bool sample_ok = pt_pbr_scatter(
             color, &tbn, props, &hit, incoming, PT_MEDIUM_AIR.ior, props.ior, &rng, &result);
         if (sample_ok && result.event == PT_PBR_EVENT_TRANSMIT) got_transmit = true;

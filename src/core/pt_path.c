@@ -16,18 +16,18 @@ PT_Color pt_path_trace_ray(
     const PT_AssetLib* assets,
     PT_Ray ray,
     PT_XorRng* rng,
-    size_t min_depth,
-    size_t max_depth,
+    PT_MediumStack* medium,
+    int min_depth,
+    int max_depth,
     bool enable_shadows) {
     assert(scene != NULL && assets != NULL && rng != NULL);
-    assert(min_depth <= max_depth);
+    assert(medium != NULL && min_depth >= 0 && min_depth <= max_depth);
 
     PT_Color throughput = PT_COLOR_WHITE;
     PT_Color radiance = PT_COLOR_BLACK;
     PT_Ray curr_ray = ray;
-    size_t curr_depth = 0;
+    int curr_depth = 0;
     double ior_i = 1.0, ior_t = 1.0;
-    PT_MediumStack medium = pt_medium_stack_create(max_depth + 1);
 
     while (curr_depth < max_depth) {
         PT_HitRecord rec = {0};
@@ -52,7 +52,7 @@ PT_Color pt_path_trace_ray(
         PT_PBRProperties props = pt_pbr_sample_properties(mat, &rec, at_tex, imrt_tex);
         PT_Color emission = pt_pbr_sample_emission(mat, &rec, emission_tex);
 
-        PT_MediumEntry curr_med = pt_medium_stack_current(&medium);
+        PT_MediumEntry curr_med = pt_medium_stack_current(medium);
         throughput = pt_color_cw_mul(throughput, pt_medium_transmittance(curr_med.absorption, rec.t));
         radiance = pt_color_add(radiance, pt_color_cw_mul(throughput, emission));
 
@@ -63,14 +63,14 @@ PT_Color pt_path_trace_ray(
         if (is_solid) {
             if (!is_front) {
                 assert(curr_med.object_id == rec.object_id);
-                ior_t = pt_medium_stack_below_top(&medium).ior;
+                ior_t = pt_medium_stack_below_top(medium).ior;
             }
         }
 
         PT_PBRShadingData shading = pt_pbr_prepare(color, props, ior_i, ior_t);
 
-        if (pt_medium_stack_empty(&medium)) {
-            for (size_t i = 0; i < PT_SCENE_LIGHT_SLOT_MAX_SIZE; ++i) {
+        if (pt_medium_stack_empty(medium)) {
+            for (int i = 0; i < PT_SCENE_LIGHT_SLOT_MAX_SIZE; ++i) {
                 const PT_Light* light = scene->light_slots[i];
                 if (light == NULL) continue;
                 PT_LightSample ls = pt_light_sample(light, rec.point);
@@ -102,11 +102,11 @@ PT_Color pt_path_trace_ray(
                 if (is_solid) {
                     if (is_front) {
                         pt_medium_stack_push(
-                            &medium,
+                            medium,
                             (PT_MediumEntry){
                                 rec.object_id, props.ior, pt_medium_absorption_from_base_color(mat->base_color)});
                     } else {
-                        pt_medium_stack_pop_matching(&medium, rec.object_id);
+                        pt_medium_stack_pop_matching(medium, rec.object_id);
                     }
                 }
                 break;
@@ -119,6 +119,5 @@ PT_Color pt_path_trace_ray(
         curr_depth += 1;
     }
 
-    pt_medium_stack_destroy(&medium);
     return radiance;
 }

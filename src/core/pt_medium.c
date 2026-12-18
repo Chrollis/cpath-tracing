@@ -26,8 +26,8 @@ PT_Color pt_medium_transmittance(PT_Color absorption, double distance) {
     };
 }
 
-PT_MediumStack pt_medium_stack_create(size_t reserve_capacity) {
-    PT_List st = pt_list_create(0, NULL, sizeof(PT_MediumEntry));
+PT_MediumStack pt_medium_stack_create(int reserve_capacity) {
+    PT_List st = pt_list_create(0, NULL, (int)sizeof(PT_MediumEntry));
     pt_list_reserve(&st, reserve_capacity);
     return (PT_MediumStack){st};
 }
@@ -48,7 +48,7 @@ bool pt_medium_stack_empty(const PT_MediumStack* self) {
     return pt_list_empty(&self->items);
 }
 
-size_t pt_medium_stack_size(const PT_MediumStack* self) {
+int pt_medium_stack_size(const PT_MediumStack* self) {
     assert(self != NULL);
     return self->items.size;
 }
