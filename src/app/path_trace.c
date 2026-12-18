@@ -22,6 +22,15 @@ void path_trace_buffer_destroy(PathTraceBuffer* buffer) {
     *buffer = (PathTraceBuffer){0};
 }
 
+void path_trace_buffer_reset(PathTraceBuffer* buffer) {
+    assert(buffer != NULL);
+    buffer->sample_count = 0;
+    int size = buffer->width * buffer->height;
+    for (int i = 0; i < size; ++i) {
+        buffer->accumulation[i] = PT_COLOR_BLACK;
+    }
+}
+
 void path_trace_buffer_to_image(const PathTraceBuffer* buffer, Image* image) {
     assert(buffer != NULL && image != NULL);
     assert(image->width == buffer->width && image->height == buffer->height);
@@ -47,9 +56,8 @@ void path_trace_buffer_trace_once(
     const PT_AssetLib* assets,
     const uint32_t* seed,
     PathTraceConfig config) {
-    assert(
-        buffer != NULL && buffer->width > 0 && buffer->height > 0 && camera != NULL &&
-        scene != NULL && assets != NULL);
+    assert(buffer != NULL && buffer->width > 0 && buffer->height > 0);
+    assert(camera != NULL && scene != NULL && assets != NULL);
     assert(config.min_depth >= 0 && config.min_depth <= config.max_depth);
 
     double inv_width = 1.0 / buffer->width, inv_height = 1.0 / buffer->height;
@@ -58,29 +66,22 @@ void path_trace_buffer_trace_once(
     for (int row = 0; row < buffer->height; ++row) {
         PT_XorRng rng = {0};
         if (seed != NULL) {
-            rng = pt_xor_rng_from_seed(
-                *seed + (uint32_t)buffer->sample_count * (uint32_t)buffer->height + (uint32_t)row);
+            rng =
+                pt_xor_rng_from_seed(*seed + (uint32_t)buffer->sample_count * (uint32_t)buffer->height + (uint32_t)row);
         } else {
             rng = pt_xor_rng_from_time_and_thread();
         }
         PT_MediumStack medium_stack = pt_medium_stack_create(config.max_depth + 1);
-        PT_CameraBasis camera_basis = pt_camera_get_basis(camera);
         double v = (row + pt_xor_rng_rand(&rng)) * inv_height;
         for (int col = 0; col < buffer->width; ++col) {
             double u = (col + pt_xor_rng_rand(&rng)) * inv_width;
-            PT_Ray ray = pt_camera_get_ray(camera, &camera_basis, u, v);
+            PT_Ray ray = pt_camera_get_ray(camera, u, v);
             pt_medium_stack_clear(&medium_stack);
 
             buffer->accumulation[row * buffer->width + col] = pt_color_add(
                 buffer->accumulation[row * buffer->width + col],
                 pt_path_trace_ray(
-                    scene,
-                    assets,
-                    ray,
-                    &rng,
-                    &medium_stack,
-                    config.min_depth,
-                    config.max_depth,
+                    scene, assets, ray, &rng, &medium_stack, config.min_depth, config.max_depth,
                     config.enable_shadows));
         }
         pt_medium_stack_destroy(&medium_stack);

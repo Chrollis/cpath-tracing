@@ -7,10 +7,20 @@
 #include "pt_random.h"
 #include "raster.h"
 
+static void trace_and_present(
+    PathTraceBuffer* buffer, Image* image, Texture2D* texture, PathTraceConfig config, const char* state) {
+    uint64_t elapsed = pt_get_steady_time_ns();
+    path_trace_buffer_trace_once(buffer, &DEMO_CAMERA, &DEMO_SCENE, &DEMO_ASSETS, NULL, config);
+    path_trace_buffer_to_image(buffer, image);
+    UpdateTexture(*texture, image->data);
+    elapsed = pt_get_steady_time_ns() - elapsed;
+    printf("INFO: MAIN: %.3lf ms, %d ssp; %s\n", elapsed * 1e-6, buffer->sample_count, state);
+}
+
 int main(int argc, char** argv) {
     (void)argc, (void)argv;
-    const int window_width = 1600;
-    const int window_height = 900;
+    const int window_width = 800;
+    const int window_height = 450;
     int omp_thread_count = omp_get_max_threads();
 
     omp_set_num_threads(omp_thread_count);
@@ -20,31 +30,54 @@ int main(int argc, char** argv) {
     PathTraceConfig path_config = {4, 8, true};
     PathTraceBuffer path_buffer = path_trace_buffer_create(window_width, window_height);
     RasterRenderer raster_renderer = raster_renderer_create(&DEMO_SCENE, &DEMO_ASSETS);
-    Image present_image = GenImageColor(window_width, window_height, (Color){0, 255, 0, 255});
-    Texture2D present_texture = LoadTextureFromImage(present_image);
 
-    bool flag = false;
+    Image present_image = GenImageColor(window_width, window_height, (Color){0, 0, 0, 255});
+    Texture2D present_texture = LoadTextureFromImage(present_image);
+    trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "initialised");
+
+    bool trace_sample = false;
+    bool is_raster = false;
+    PT_Vector3D move_dir = {0};
+    PT_Vector3D rotate_dir = {0};
+    const double move_step = 1.0;
+    const double rotate_step = 3.0;
 
     while (!WindowShouldClose()) {
-        bool trace_sample = IsKeyPressed(KEY_SPACE);
-        if (IsKeyPressed(KEY_ENTER)) flag = !flag;
-
-        if (trace_sample) {
-            uint64_t elapsed = pt_get_steady_time_ns();
-            path_trace_buffer_trace_once(&path_buffer, &DEMO_CAMERA, &DEMO_SCENE, &DEMO_ASSETS, NULL, path_config);
-            path_trace_buffer_to_image(&path_buffer, &present_image);
-            UpdateTexture(present_texture, present_image.data);
-            elapsed = pt_get_steady_time_ns() - elapsed;
-            printf("INFO: MAIN: %.3lf ms, %d ssp\n", elapsed * 1e-6, path_buffer.sample_count);
+        if (IsKeyPressed(KEY_ENTER)) is_raster = !is_raster;
+        if (IsKeyPressed(KEY_TAB)) {
+            raster_renderer.view_mode += 1;
+            raster_renderer.view_mode %= 3;
         }
+        trace_sample = IsKeyPressed(KEY_SPACE);
+
+        move_dir.x = (double)IsKeyPressed(KEY_W) - IsKeyPressed(KEY_S);
+        move_dir.y = (double)IsKeyPressed(KEY_D) - IsKeyPressed(KEY_A);
+        move_dir.z = (double)IsKeyPressed(KEY_Q) - IsKeyPressed(KEY_E);
+        if (!(move_dir.x == 0.0 && move_dir.y == 0.0 && move_dir.z == 0.0)) {
+            path_trace_buffer_reset(&path_buffer);
+            pt_camera_move_vec(&DEMO_CAMERA, pt_vector3d_mul(move_dir, move_step));
+            if (!is_raster) trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "moved");
+        }
+
+        rotate_dir.x = (double)IsKeyPressed(KEY_J) - IsKeyPressed(KEY_L);
+        rotate_dir.y = (double)IsKeyPressed(KEY_I) - IsKeyPressed(KEY_K);
+        rotate_dir.z = (double)IsKeyPressed(KEY_U) - IsKeyPressed(KEY_O);
+        if (!(rotate_dir.x == 0.0 && rotate_dir.y == 0.0 && rotate_dir.z == 0.0)) {
+            path_trace_buffer_reset(&path_buffer);
+            pt_camera_rotate_vec(&DEMO_CAMERA, pt_vector3d_mul(rotate_dir, rotate_step));
+            if (!is_raster) trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "rotated");
+        }
+
+        if (trace_sample) trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "running");
 
         BeginDrawing();
         {
             ClearBackground(BLACK);
-            if (flag) {
+            if (is_raster) {
                 raster_renderer_draw(&raster_renderer, &DEMO_CAMERA);
-            } else
+            } else {
                 DrawTexture(present_texture, 0, 0, WHITE);
+            }
         }
         EndDrawing();
     }

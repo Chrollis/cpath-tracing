@@ -94,9 +94,8 @@ void raster_renderer_draw(RasterRenderer* self, const PT_Camera* cam) {
     rlDrawRenderBatchActive();
     rlEnableShader(self->shader_program);
 
-    PT_CameraBasis basis = pt_camera_get_basis(cam);
     PT_Matrix4D m = PT_MATRIX4D_IDENTITY, v, p;
-    v = pt_camera_view_matrix(cam, &basis);
+    v = pt_camera_view_matrix(cam);
     p = pt_camera_projection_matrix(cam);
 
     Matrix model_mat = raster_matrix_from_pt(&m), view_mat = raster_matrix_from_pt(&v),

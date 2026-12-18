@@ -30,78 +30,72 @@ static PT_Camera make_camera(PT_ProjectionKind kind) {
     c.ortho_h = 2.0;
     c.near_plane = 1.0;
     c.far_plane = 101.0;
+    pt_camera_reset_up(&c);
     return c;
 }
 
 static int test_basis_and_rays(void) {
     PT_Camera cam = make_camera(PT_PROJECTION_PERSPECTIVE);
-    PT_CameraBasis basis = pt_camera_get_basis(&cam);
-    CHECK(vec_near(basis.forward, (PT_Vector3D){0.0, 0.0, -1.0}));
-    CHECK(vec_near(basis.right, (PT_Vector3D){1.0, 0.0, 0.0}));
-    CHECK(vec_near(basis.up, (PT_Vector3D){0.0, 1.0, 0.0}));
+    CHECK(vec_near(cam.forward, (PT_Vector3D){0.0, 0.0, -1.0}));
+    CHECK(vec_near(cam.right, (PT_Vector3D){1.0, 0.0, 0.0}));
+    CHECK(vec_near(cam.up, (PT_Vector3D){0.0, 1.0, 0.0}));
 
-    PT_Ray center = pt_camera_get_ray(&cam, &basis, 0.5, 0.5);
+    PT_Ray center = pt_camera_get_ray(&cam, 0.5, 0.5);
     CHECK(vec_near(center.ori, cam.ori));
-    CHECK(vec_near(center.dir, basis.forward));
+    CHECK(vec_near(center.dir, cam.forward));
 
-    PT_Ray right_edge = pt_camera_get_ray(&cam, &basis, 1.0, 0.5);
+    PT_Ray right_edge = pt_camera_get_ray(&cam, 1.0, 0.5);
     CHECK(near(pt_vector3d_norm(right_edge.dir), 1.0));
     CHECK(near(right_edge.dir.x, 2.0 / sqrt(5.0)));
     CHECK(near(right_edge.dir.z, -1.0 / sqrt(5.0)));
 
     cam.kind = PT_PROJECTION_ORTHOGONAL;
-    basis = pt_camera_get_basis(&cam);
-    PT_Ray ortho_center = pt_camera_get_ray(&cam, &basis, 0.5, 0.5);
+    PT_Ray ortho_center = pt_camera_get_ray(&cam, 0.5, 0.5);
     CHECK(vec_near(ortho_center.ori, (PT_Vector3D){0.0, 0.0, 4.0}));
-    CHECK(vec_near(ortho_center.dir, (PT_Vector3D){0.0, 0.0, -1.0}));
+    CHECK(vec_near(ortho_center.dir, cam.forward));
 
-    PT_Ray ortho_corner = pt_camera_get_ray(&cam, &basis, 0.0, 0.0);
+    PT_Ray ortho_corner = pt_camera_get_ray(&cam, 0.0, 0.0);
     CHECK(vec_near(ortho_corner.ori, (PT_Vector3D){-2.0, 1.0, 4.0}));
-    CHECK(vec_near(ortho_corner.dir, (PT_Vector3D){0.0, 0.0, -1.0}));
+    CHECK(vec_near(ortho_corner.dir, cam.forward));
     return 0;
 }
 
 static int test_moves_and_rotations(void) {
     PT_Camera cam = make_camera(PT_PROJECTION_PERSPECTIVE);
-    PT_CameraBasis basis = pt_camera_get_basis(&cam);
 
-    pt_camera_move_forward(&cam, &basis, 2.0);
+    pt_camera_move_forward(&cam, 2.0);
     CHECK(vec_near(cam.ori, (PT_Vector3D){0.0, 0.0, 3.0}));
     CHECK(vec_near(cam.look_at, (PT_Vector3D){0.0, 0.0, -2.0}));
-    pt_camera_move_right(&cam, &basis, 1.0);
+    pt_camera_move_right(&cam, 1.0);
     CHECK(vec_near(cam.ori, (PT_Vector3D){1.0, 0.0, 3.0}));
-    pt_camera_move_up(&cam, &basis, 2.0);
+    pt_camera_move_up(&cam, 2.0);
     CHECK(vec_near(cam.ori, (PT_Vector3D){1.0, 2.0, 3.0}));
 
     cam = make_camera(PT_PROJECTION_PERSPECTIVE);
-    basis = pt_camera_get_basis(&cam);
-    pt_camera_rotate_yaw(&cam, &basis, 90.0);
-    CHECK(vec_near(basis.forward, (PT_Vector3D){-1.0, 0.0, 0.0}));
+    pt_camera_rotate_yaw(&cam, 90.0);
+    CHECK(vec_near(cam.forward, (PT_Vector3D){-1.0, 0.0, 0.0}));
     CHECK(vec_near(cam.look_at, (PT_Vector3D){-5.0, 0.0, 5.0}));
 
     cam = make_camera(PT_PROJECTION_PERSPECTIVE);
-    basis = pt_camera_get_basis(&cam);
-    pt_camera_rotate_pitch(&cam, &basis, 90.0);
-    CHECK(vec_near(basis.forward, (PT_Vector3D){0.0, 1.0, 0.0}));
-    CHECK(vec_near(basis.up, (PT_Vector3D){0.0, 0.0, 1.0}));
+    pt_camera_rotate_pitch(&cam, 90.0);
+    CHECK(vec_near(cam.forward, (PT_Vector3D){0.0, 1.0, 0.0}));
+    CHECK(vec_near(cam.up, (PT_Vector3D){0.0, 0.0, 1.0}));
 
     cam = make_camera(PT_PROJECTION_PERSPECTIVE);
-    basis = pt_camera_get_basis(&cam);
-    pt_camera_rotate_roll(&cam, &basis, 90.0);
-    CHECK(vec_near(basis.forward, (PT_Vector3D){0.0, 0.0, -1.0}));
-    CHECK(vec_near(basis.right, (PT_Vector3D){0.0, -1.0, 0.0}));
-    CHECK(vec_near(basis.up, (PT_Vector3D){1.0, 0.0, 0.0}));
-    pt_camera_reset_up(&cam, &basis);
-    CHECK(vec_near(basis.right, (PT_Vector3D){1.0, 0.0, 0.0}));
-    CHECK(vec_near(basis.up, (PT_Vector3D){0.0, 1.0, 0.0}));
+    pt_camera_rotate_roll(&cam, 90.0);
+    CHECK(vec_near(cam.forward, (PT_Vector3D){0.0, 0.0, -1.0}));
+    CHECK(vec_near(cam.right, (PT_Vector3D){0.0, -1.0, 0.0}));
+    CHECK(vec_near(cam.up, (PT_Vector3D){1.0, 0.0, 0.0}));
+    pt_camera_reset_up(&cam);
+    CHECK(vec_near(cam.right, (PT_Vector3D){1.0, 0.0, 0.0}));
+    CHECK(vec_near(cam.up, (PT_Vector3D){0.0, 1.0, 0.0}));
     return 0;
 }
 
 static int test_matrices(void) {
     PT_Camera cam = make_camera(PT_PROJECTION_PERSPECTIVE);
-    PT_CameraBasis basis = pt_camera_get_basis(&cam);
 
-    PT_Matrix4D view = pt_camera_view_matrix(&cam, &basis);
+    PT_Matrix4D view = pt_camera_view_matrix(&cam);
     PT_Vector4D origin_view = pt_matrix4d_transform_vec(&view, (PT_Vector4D){0.0, 0.0, 5.0, 1.0});
     PT_Vector4D look_view = pt_matrix4d_transform_vec(&view, (PT_Vector4D){0.0, 0.0, 0.0, 1.0});
     CHECK(near(origin_view.x, 0.0) && near(origin_view.y, 0.0) && near(origin_view.z, 0.0));

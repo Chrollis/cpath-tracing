@@ -321,5 +321,6 @@ void demo_create_programmatic_assets_and_scene_randomly(uint32_t seed) {
         .near_plane = 0.1,
         .far_plane = 100.0,
     };
+    pt_camera_reset_up(&DEMO_CAMERA);
     demo_initialized = true;
 }

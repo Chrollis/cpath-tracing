@@ -15,6 +15,7 @@ typedef struct PathTraceBuffer {
 
 PathTraceBuffer path_trace_buffer_create(int width, int height);
 void path_trace_buffer_destroy(PathTraceBuffer* buffer);
+void path_trace_buffer_reset(PathTraceBuffer* buffer);
 
 typedef struct PathTraceConfig {
     int min_depth, max_depth;
