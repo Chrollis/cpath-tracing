@@ -212,7 +212,7 @@ typedef struct PT_PBRLobeProbabilities {
     double specular, diffuse, transmission;
 } PT_PBRLobeProbabilities;
 
-typedef enum {
+typedef enum PT_PBRLobeKind {
     PT_PBR_LOBE_SPECULAR,
     PT_PBR_LOBE_DIFFUSE,
     PT_PBR_LOBE_TRANSMISSION,

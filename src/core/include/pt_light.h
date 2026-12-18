@@ -5,7 +5,7 @@
 #include "pt_geometry.h"
 #include "pt_maths.h"
 
-typedef enum {
+typedef enum PT_LightKind {
     PT_LIGHT_POINT,
     PT_LIGHT_PARALLEL,
 } PT_LightKind;

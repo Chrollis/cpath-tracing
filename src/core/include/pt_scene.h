@@ -8,7 +8,7 @@
 #include "pt_shapes.h"
 #include "pt_uss.h"
 
-typedef enum {
+typedef enum PT_SceneKind {
     PT_SCENE_BVH,
     PT_SCENE_USS,
 } PT_SceneKind;

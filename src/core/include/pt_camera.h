@@ -4,7 +4,7 @@
 #include "pt_geometry.h"
 #include "pt_maths.h"
 
-typedef enum {
+typedef enum PT_ProjectionKind {
     PT_PROJECTION_PERSPECTIVE,
     PT_PROJECTION_ORTHOGONAL,
 } PT_ProjectionKind;

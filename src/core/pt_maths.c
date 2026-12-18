@@ -4,6 +4,9 @@
 #include <memory.h>
 #include <stddef.h>
 
+const PT_Matrix4D PT_MATRIX4D_IDENTITY = {
+    {1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0}};
+
 PT_Vector2D pt_vector2d_add(PT_Vector2D a, PT_Vector2D b) {
     return (PT_Vector2D){a.x + b.x, a.y + b.y};
 }
@@ -257,6 +260,19 @@ bool pt_matrix4d_eq(const PT_Matrix4D* a, const PT_Matrix4D* b) {
         }
     }
     return true;
+}
+
+PT_Matrix4D pt_matrix4d_transpose(const PT_Matrix4D* matrix) {
+    assert(matrix != NULL);
+    PT_Matrix4D ans = pt_matrix4d_from_array(matrix->data);
+    for (int i = 0; i < 4; ++i) {
+        for (int j = i + 1; j < 4; ++j) {
+            double tmp = ans.data[i * 4 + j];
+            ans.data[i * 4 + j] = ans.data[j * 4 + i];
+            ans.data[j * 4 + i] = tmp;
+        }
+    }
+    return ans;
 }
 
 PT_Vector3D pt_reflect(PT_Vector3D incoming, PT_Vector3D normal) {

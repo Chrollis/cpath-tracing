@@ -5,7 +5,7 @@
 #include "pt_color.h"
 #include "pt_geometry.h"
 
-typedef enum {
+typedef enum PT_TextureKind {
     PT_TEXTURE_IMAGE,
     PT_TEXTURE_CUSTOM,
 } PT_TextureKind;

@@ -71,7 +71,7 @@ PT_Color pt_pbr_eval_direct(PT_PBRShadingData data, const PT_TBN* tbn, PT_Vector
 bool pt_pbr_sample_ggx_reflection(
     const PT_TBN* tbn, PT_Vector3D view_dir, double ggx_alpha2, PT_XorRng* rng, PT_Vector3D* out_dir, double* out_pdf);
 
-typedef enum {
+typedef enum PT_PBREventKind {
     PT_PBR_EVENT_REFLECT,
     PT_PBR_EVENT_TRANSMIT,
     PT_PBR_EVENT_PASS_THROUGH,

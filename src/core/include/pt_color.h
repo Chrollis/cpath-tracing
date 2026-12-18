@@ -29,7 +29,7 @@ typedef struct PT_ColorSample {
 PT_ColorSample pt_color_sample_clamp(PT_ColorSample c);
 PT_ColorSample pt_color_sample_blend(PT_ColorSample a, PT_ColorSample b);
 
-typedef enum {
+typedef enum PT_ColorSpace {
     PT_COLOR_SPACE_LINEAR,
     PT_COLOR_SPACE_SRGB,
 } PT_ColorSpace;

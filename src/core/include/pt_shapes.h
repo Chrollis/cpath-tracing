@@ -9,7 +9,7 @@
 
 #define PT_SHAPE_KIND_UNBOUNDED_BIT (1u << 4)
 
-typedef enum {
+typedef enum PT_ShapeKind {
     PT_SHAPE_SPHERE = 0,
     PT_SHAPE_TRIANGLE,
     PT_SHAPE_PLANE = PT_SHAPE_KIND_UNBOUNDED_BIT,

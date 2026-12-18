@@ -64,6 +64,8 @@ PT_Vector4D pt_vector4d_quaternion_conjugate(PT_Vector4D q);
 PT_Vector4D pt_vector4d_quaternion_from_axis_and_angle(PT_Vector3D axis, double angle);
 PT_Vector3D pt_vector4d_quaternion_rotate(PT_Vector4D q, PT_Vector3D vector);
 
+extern const PT_Matrix4D PT_MATRIX4D_IDENTITY;
+
 PT_Matrix4D pt_matrix4d_from_array(const double data[16]);
 double pt_matrix4d_get(const PT_Matrix4D* matrix, int row, int col);
 PT_Matrix4D pt_matrix4d_add(const PT_Matrix4D* a, const PT_Matrix4D* b);
@@ -73,6 +75,7 @@ PT_Matrix4D pt_matrix4d_div(const PT_Matrix4D* matrix, double scalar);
 PT_Matrix4D pt_matrix4d_transform_mat(const PT_Matrix4D* a, const PT_Matrix4D* b);
 PT_Vector4D pt_matrix4d_transform_vec(const PT_Matrix4D* matrix, PT_Vector4D vector);
 bool pt_matrix4d_eq(const PT_Matrix4D* a, const PT_Matrix4D* b);
+PT_Matrix4D pt_matrix4d_transpose(const PT_Matrix4D* matrix);
 
 PT_Vector3D pt_reflect(PT_Vector3D incoming, PT_Vector3D normal);
 PT_Vector3D pt_reflect_view(PT_Vector3D view_dir, PT_Vector3D normal);
