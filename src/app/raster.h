@@ -19,6 +19,8 @@ typedef enum RasterViewMode {
 } RasterViewMode;
 
 #define RASTER_MAX_LIGHTS 16  // Must match MAX_LIGHTS in mesh.frag.
+#define RASTER_SHADOW_TILE_SIZE 512
+#define RASTER_SHADOW_ATLAS_COLUMNS 4
 
 typedef struct RasterUniformLocation {
     int model_mat, view_mat, proj_mat;
@@ -29,7 +31,25 @@ typedef struct RasterUniformLocation {
     int shininess, emission;
     int color_texture, has_color_texture;
     int normal_texture, has_normal_texture;
+    int emission_texture, has_emission_texture;
+    int shadow_atlas, shadow_tiles, shadow_matrices;
+    int shadow_atlas_size, shadow_tile_size, shadow_tile_columns;
 } RasterUniformLocation;
+
+typedef struct RasterSkyUniformLocation {
+    int forward, right, up;
+    int tan_half_fov, aspect, projection_kind;
+} RasterSkyUniformLocation;
+
+typedef struct RasterShadowAtlas {
+    unsigned int fbo_id;
+    unsigned int target_texture_id;
+    int width, height;
+    int tile_columns;
+    int shadow_count;
+    int light_tile[RASTER_MAX_LIGHTS];
+    PT_Matrix4D light_view_proj[RASTER_MAX_LIGHTS];
+} RasterShadowAtlas;
 
 typedef struct RasterRenderer {
     PT_RasterScene scene;
@@ -37,6 +57,14 @@ typedef struct RasterRenderer {
 
     unsigned int shader_program;
     RasterUniformLocation locations;
+    RasterShadowAtlas shadow;
+
+    unsigned int sky_shader_program;
+    unsigned int sky_vao_id;
+    RasterSkyUniformLocation sky_locations;
+
+    unsigned int shadow_shader_program;
+    int shadow_light_view_proj_location;
 
     RasterViewMode view_mode;
     unsigned int* texture_ids;

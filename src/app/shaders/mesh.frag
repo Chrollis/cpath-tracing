@@ -1,6 +1,8 @@
 #version 330
 
-#define MAX_LIGHTS 16  // Must match RASTER_MAX_LIGHTS in raster.h.
+#include "common/tonemap.glsl"
+
+#define MAX_LIGHTS 16  // Must match RASTER_MAX_LIGHTS.
 
 in vec3 world_normal;
 in vec3 world_position;
@@ -30,20 +32,44 @@ uniform sampler2D uColorTexture;
 uniform int uHasColorTexture;
 uniform sampler2D uNormalTexture;
 uniform int uHasNormalTexture;
+uniform sampler2D uEmissionTexture;
+uniform int uHasEmissionTexture;
+
+uniform sampler2D uShadowAtlas;
+uniform int uShadowTile[MAX_LIGHTS];
+uniform mat4 uShadowMatrices[MAX_LIGHTS];
+uniform vec2 uShadowAtlasSize;
+uniform float uShadowTileSize;
+uniform int uShadowTileColumns;
 
 out vec4 final_color;
 
-vec3 tonemap(vec3 color) {
-    float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
-    float mapped = luminance / (1.0 + luminance);
-    return color * (mapped / (luminance + 1e-6));
-}
+float shadow_visibility(int light_index, int tile, vec3 position, float ndotl) {
+    vec4 light_clip = uShadowMatrices[light_index] * vec4(position, 1.0);
+    vec3 coord = light_clip.xyz / light_clip.w;
+    coord = coord * 0.5 + 0.5;
+    if (coord.x <= 0.0 || coord.x >= 1.0 || coord.y <= 0.0 || coord.y >= 1.0 ||
+        coord.z <= 0.0 || coord.z >= 1.0) {
+        return 1.0;
+    }
 
-vec3 linear_to_srgb(vec3 color) {
-    color = clamp(color, 0.0, 1.0);
-    vec3 low = color * 12.92;
-    vec3 high = 1.055 * pow(color, vec3(1.0 / 2.4)) - 0.055;
-    return mix(low, high, step(vec3(0.0031308), color));
+    float bias = max(0.0015 * (1.0 - ndotl), 0.0006);
+    vec2 tile_origin =
+        vec2(float(tile % uShadowTileColumns), float(tile / uShadowTileColumns)) *
+        uShadowTileSize;
+    vec2 local = coord.xy * uShadowTileSize;
+    float lit = 0.0;
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            vec2 pixel = clamp(
+                local + vec2(float(x), float(y)) * 4.0,
+                vec2(0.5),
+                vec2(uShadowTileSize - 0.5));
+            float closest = texture(uShadowAtlas, (tile_origin + pixel) / uShadowAtlasSize).r;
+            lit += coord.z - bias <= closest ? 1.0 : 0.0;
+        }
+    }
+    return lit / 9.0;
 }
 
 void main() {
@@ -85,7 +111,12 @@ void main() {
         vec3 ambient = uAmbient * texture_color;
         vec3 diffuse = uDiffuse * texture_color;
         vec3 specular = uSpecular * texture_color;
-        vec3 color = uEmission + ambient * 0.05;
+        vec3 emission = uEmission;
+        if (uHasEmissionTexture != 0) {
+            vec4 emission_sample = texture(uEmissionTexture, frag_uv);
+            emission *= emission_sample.rgb * emission_sample.a;
+        }
+        vec3 color = emission + ambient * 0.05;
 
         for(int i = 0; i < uLightCount; ++i){
             vec3 L;
@@ -107,6 +138,10 @@ void main() {
 
             float ndotl = max(dot(N, L), 0.0);
             vec3 radiance = uLightColor[i] * attenuation;
+            int tile = uShadowTile[i];
+            if (tile >= 0) {
+                radiance *= shadow_visibility(i, tile, world_position, ndotl);
+            }
             color += diffuse * ndotl * radiance;
 
             if(ndotl > 0.0) {

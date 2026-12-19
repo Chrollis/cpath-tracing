@@ -2,6 +2,7 @@
 #include <raylib.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include "demo.h"
 #include "path_trace.h"
 #include "pt_random.h"
@@ -14,22 +15,26 @@ static void trace_and_present(
     path_trace_buffer_to_image(buffer, image);
     UpdateTexture(*texture, image->data);
     elapsed = pt_get_steady_time_ns() - elapsed;
-    printf("INFO: MAIN: %.3lf ms, %d ssp; %s\n", elapsed * 1e-6, buffer->sample_count, state);
+    TraceLog(LOG_INFO, "MAIN: %.3lf ms, %d ssp; %s\n", elapsed * 1e-6, buffer->sample_count, state);
 }
 
 int main(int argc, char** argv) {
-    (void)argc, (void)argv;
     const int window_width = 1600;
     const int window_height = 900;
     int omp_thread_count = omp_get_max_threads();
 
     omp_set_num_threads(omp_thread_count);
     InitWindow(window_width, window_height, "CPath-Tracing");
-    demo_create_programmatic_assets_and_scene_randomly(rand());
+    uint32_t seed = rand();
+    if (argc >= 2) {
+        seed = (uint32_t)atoi(argv[1]);
+    }
+    demo_create_programmatic_assets_and_scene_randomly(seed);
 
     PathTraceConfig path_config = {4, 8, true};
     PathTraceBuffer path_buffer = path_trace_buffer_create(window_width, window_height);
     RasterRenderer raster_renderer = raster_renderer_create(&DEMO_SCENE, &DEMO_ASSETS);
+    raster_renderer.view_mode = RASTER_VIEW_BLINN_PHONG;
 
     Image present_image = GenImageColor(window_width, window_height, (Color){0, 0, 0, 255});
     Texture2D present_texture = LoadTextureFromImage(present_image);
@@ -40,13 +45,13 @@ int main(int argc, char** argv) {
     PT_Vector3D rotate_dir = {0};
 
     while (!WindowShouldClose()) {
-        if (IsKeyPressed(KEY_ENTER)) {
+        if (IsKeyPressed(KEY_LEFT_CONTROL)) {
             if (is_raster) {
                 is_raster = false;
                 trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "path tracing");
             } else {
                 is_raster = true;
-                printf("INFO: MAIN: rasterizing\n");
+                TraceLog(LOG_INFO, "MAIN: rasterizing\n");
             }
         }
         if (IsKeyPressed(KEY_TAB)) {
@@ -57,11 +62,11 @@ int main(int argc, char** argv) {
         if (is_raster) {
             move_dir.x = (double)IsKeyDown(KEY_W) - IsKeyDown(KEY_S);
             move_dir.y = (double)IsKeyDown(KEY_D) - IsKeyDown(KEY_A);
-            move_dir.z = (double)IsKeyDown(KEY_Q) - IsKeyDown(KEY_E);
+            move_dir.z = (double)IsKeyDown(KEY_SPACE) - IsKeyDown(KEY_LEFT_SHIFT);
         } else {
             move_dir.x = (double)IsKeyPressed(KEY_W) - IsKeyPressed(KEY_S);
             move_dir.y = (double)IsKeyPressed(KEY_D) - IsKeyPressed(KEY_A);
-            move_dir.z = (double)IsKeyPressed(KEY_Q) - IsKeyPressed(KEY_E);
+            move_dir.z = (double)IsKeyPressed(KEY_SPACE) - IsKeyPressed(KEY_LEFT_SHIFT);
         }
         if (!(move_dir.x == 0.0 && move_dir.y == 0.0 && move_dir.z == 0.0)) {
             path_trace_buffer_reset(&path_buffer);
@@ -70,13 +75,13 @@ int main(int argc, char** argv) {
         }
 
         if (is_raster) {
-            rotate_dir.x = (double)IsKeyDown(KEY_J) - IsKeyDown(KEY_L);
-            rotate_dir.y = (double)IsKeyDown(KEY_I) - IsKeyDown(KEY_K);
-            rotate_dir.z = (double)IsKeyDown(KEY_U) - IsKeyDown(KEY_O);
+            rotate_dir.x = (double)IsKeyDown(KEY_LEFT) - IsKeyDown(KEY_RIGHT);
+            rotate_dir.y = (double)IsKeyDown(KEY_UP) - IsKeyDown(KEY_DOWN);
+            rotate_dir.z = (double)IsKeyDown(KEY_E) - IsKeyDown(KEY_Q);
         } else {
-            rotate_dir.x = (double)IsKeyPressed(KEY_J) - IsKeyPressed(KEY_L);
-            rotate_dir.y = (double)IsKeyPressed(KEY_I) - IsKeyPressed(KEY_K);
-            rotate_dir.z = (double)IsKeyPressed(KEY_U) - IsKeyPressed(KEY_O);
+            rotate_dir.x = (double)IsKeyPressed(KEY_LEFT) - IsKeyPressed(KEY_RIGHT);
+            rotate_dir.y = (double)IsKeyPressed(KEY_UP) - IsKeyPressed(KEY_DOWN);
+            rotate_dir.z = (double)IsKeyPressed(KEY_E) - IsKeyPressed(KEY_Q);
         }
         if (!(rotate_dir.x == 0.0 && rotate_dir.y == 0.0 && rotate_dir.z == 0.0)) {
             path_trace_buffer_reset(&path_buffer);
@@ -84,7 +89,7 @@ int main(int argc, char** argv) {
             if (!is_raster) trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "rotated");
         }
 
-        if (!is_raster && IsKeyPressed(KEY_SPACE))
+        if (!is_raster && IsKeyPressed(KEY_R))
             trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "sampled");
 
         BeginDrawing();

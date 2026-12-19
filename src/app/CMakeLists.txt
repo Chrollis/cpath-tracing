@@ -21,48 +21,53 @@ set(GENERATED_SHADER_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated/shaders")
 set(RASTER_SHADER_DEPS
     "${SHADER_SOURCE_DIR}/mesh.vert"
     "${SHADER_SOURCE_DIR}/mesh.frag"
+    "${SHADER_SOURCE_DIR}/sky.vert"
+    "${SHADER_SOURCE_DIR}/sky.frag"
+    "${SHADER_SOURCE_DIR}/shadow.vert"
+    "${SHADER_SOURCE_DIR}/shadow.frag"
+    "${SHADER_SOURCE_DIR}/common/tonemap.glsl"
 )
 
-set(VERTEX_SHADER "${SHADER_SOURCE_DIR}/mesh.vert")
-set(FRAGMENT_SHADER "${SHADER_SOURCE_DIR}/mesh.frag")
-set(VERTEX_PREPROCESSED "${GENERATED_SHADER_DIR}/vertex.preprocessed.vert")
-set(FRAGMENT_PREPROCESSED "${GENERATED_SHADER_DIR}/fragment.preprocessed.frag")
-set(VERTEX_SHADER_HEADER "${GENERATED_SHADER_DIR}/vertex_shader.h")
-set(FRAGMENT_SHADER_HEADER "${GENERATED_SHADER_DIR}/fragment_shader.h")
+set(GENERATED_SHADER_HEADERS "")
 
-add_custom_command(
-    OUTPUT
-        "${VERTEX_PREPROCESSED}"
-        "${FRAGMENT_PREPROCESSED}"
-        "${VERTEX_SHADER_HEADER}"
-        "${FRAGMENT_SHADER_HEADER}"
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "${GENERATED_SHADER_DIR}"
-    COMMAND "${GLSLC_EXECUTABLE}" -E -I "${SHADER_SOURCE_DIR}"
-        "${VERTEX_SHADER}" -o "${VERTEX_PREPROCESSED}"
-    COMMAND "${GLSLC_EXECUTABLE}" -E -I "${SHADER_SOURCE_DIR}"
-        "${FRAGMENT_SHADER}" -o "${FRAGMENT_PREPROCESSED}"
-    COMMAND "${CMAKE_COMMAND}"
-        "-DINPUT=${VERTEX_PREPROCESSED}"
-        "-DOUTPUT=${VERTEX_SHADER_HEADER}"
-        "-DVARIABLE=vertex_shader"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
-    COMMAND "${CMAKE_COMMAND}"
-        "-DINPUT=${FRAGMENT_PREPROCESSED}"
-        "-DOUTPUT=${FRAGMENT_SHADER_HEADER}"
-        "-DVARIABLE=fragment_shader"
-        -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
-    DEPENDS
-        ${RASTER_SHADER_DEPS}
-        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
-    COMMENT "Preprocessing and embedding raster shaders"
-    VERBATIM
-)
+function(cpath_embed_shader shader_name stage file_name variable_name)
+    set(input "${SHADER_SOURCE_DIR}/${file_name}")
+    set(preprocessed "${GENERATED_SHADER_DIR}/${shader_name}.preprocessed.${stage}")
+    set(header "${GENERATED_SHADER_DIR}/${variable_name}.h")
 
-add_executable(cpath_tracing
-    ${APP_SOURCES}
-    "${VERTEX_SHADER_HEADER}"
-    "${FRAGMENT_SHADER_HEADER}"
-)
+    add_custom_command(
+        OUTPUT "${preprocessed}" "${header}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${GENERATED_SHADER_DIR}"
+        COMMAND "${GLSLC_EXECUTABLE}" -E -I "${SHADER_SOURCE_DIR}"
+            "${input}" -o "${preprocessed}"
+        COMMAND "${CMAKE_COMMAND}"
+            "-DINPUT=${preprocessed}"
+            "-DOUTPUT=${header}"
+            "-DVARIABLE=${variable_name}"
+            -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
+        DEPENDS
+            "${input}"
+            ${RASTER_SHADER_DEPS}
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_shader.cmake"
+        COMMENT "Preprocessing and embedding ${file_name}"
+        VERBATIM
+    )
+
+    set(GENERATED_SHADER_HEADERS
+        ${GENERATED_SHADER_HEADERS}
+        "${header}"
+        PARENT_SCOPE
+    )
+endfunction()
+
+cpath_embed_shader(vertex vert mesh.vert mesh_vert)
+cpath_embed_shader(fragment frag mesh.frag mesh_frag)
+cpath_embed_shader(sky_vertex vert sky.vert sky_vert)
+cpath_embed_shader(sky_fragment frag sky.frag sky_frag)
+cpath_embed_shader(shadow_vertex vert shadow.vert shadow_vert)
+cpath_embed_shader(shadow_fragment frag shadow.frag shadow_frag)
+
+add_executable(cpath_tracing ${APP_SOURCES} ${GENERATED_SHADER_HEADERS})
 target_include_directories(cpath_tracing PRIVATE "${GENERATED_SHADER_DIR}")
 target_link_libraries(cpath_tracing PRIVATE cpath_core raylib)
 
