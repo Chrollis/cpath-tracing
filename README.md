@@ -79,6 +79,7 @@ Example:
 | --- | --- |
 | `Left Ctrl` | Switch between path tracing and raster preview |
 | `Tab` | Cycle raster view: normal, depth, Blinn-Phong |
+| `P` | Toggle perspective and orthographic projection |
 | `W` / `S` | Move forward / backward |
 | `A` / `D` | Strafe left / right |
 | `Space` / `Left Shift` | Move up / down |

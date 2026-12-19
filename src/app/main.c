@@ -115,6 +115,17 @@ int main(int argc, char** argv) {
             raster_renderer.view_mode += 1;
             raster_renderer.view_mode %= 3;
         }
+        if (IsKeyPressed(KEY_P)) {
+            DEMO_CAMERA.kind =
+                DEMO_CAMERA.kind == PT_PROJECTION_PERSPECTIVE
+                    ? PT_PROJECTION_ORTHOGONAL
+                    : PT_PROJECTION_PERSPECTIVE;
+            path_trace_buffer_reset(&path_buffer);
+            if (!is_raster) {
+                trace_and_present(
+                    &path_buffer, &present_image, &present_texture, path_config, "projection");
+            }
+        }
         if (IsKeyPressed(KEY_CAPS_LOCK)) {
             cam_locked = !cam_locked;
         }
