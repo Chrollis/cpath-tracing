@@ -18,15 +18,25 @@ typedef enum RasterViewMode {
     RASTER_VIEW_BLINN_PHONG,
 } RasterViewMode;
 
+#define RASTER_MAX_LIGHTS 16  // Must match MAX_LIGHTS in mesh.frag.
+
+typedef struct RasterUniformLocation {
+    int model_mat, view_mat, proj_mat;
+    int view_mode, near_plane, far_plane;
+    int camera_position, light_count;
+    int light_kind, light_pos_dir, light_color, light_attenuation;
+    int ambient, diffuse, specular;
+    int shininess, emission;
+} RasterUniformLocation;
+
+void raster_uniform_location_assert(const RasterUniformLocation* loc);
+
 typedef struct RasterRenderer {
     PT_RasterScene scene;
     RasterGpuMesh mesh;
 
     unsigned int shader_program;
-    int model_location;
-    int view_location;
-    int projection_location;
-    int view_mode_location;
+    RasterUniformLocation locations;
 
     RasterViewMode view_mode;
 } RasterRenderer;

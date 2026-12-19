@@ -35,40 +35,57 @@ int main(int argc, char** argv) {
     Texture2D present_texture = LoadTextureFromImage(present_image);
     trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "initialised");
 
-    bool trace_sample = false;
     bool is_raster = false;
     PT_Vector3D move_dir = {0};
     PT_Vector3D rotate_dir = {0};
-    const double move_step = 1.0;
-    const double rotate_step = 3.0;
 
     while (!WindowShouldClose()) {
-        if (IsKeyPressed(KEY_ENTER)) is_raster = !is_raster;
+        if (IsKeyPressed(KEY_ENTER)) {
+            if (is_raster) {
+                is_raster = false;
+                trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "path tracing");
+            } else {
+                is_raster = true;
+                printf("INFO: MAIN: rasterizing");
+            }
+        }
         if (IsKeyPressed(KEY_TAB)) {
             raster_renderer.view_mode += 1;
             raster_renderer.view_mode %= 3;
         }
-        trace_sample = IsKeyPressed(KEY_SPACE);
 
-        move_dir.x = (double)IsKeyPressed(KEY_W) - IsKeyPressed(KEY_S);
-        move_dir.y = (double)IsKeyPressed(KEY_D) - IsKeyPressed(KEY_A);
-        move_dir.z = (double)IsKeyPressed(KEY_Q) - IsKeyPressed(KEY_E);
+        if (is_raster) {
+            move_dir.x = (double)IsKeyDown(KEY_W) - IsKeyDown(KEY_S);
+            move_dir.y = (double)IsKeyDown(KEY_D) - IsKeyDown(KEY_A);
+            move_dir.z = (double)IsKeyDown(KEY_Q) - IsKeyDown(KEY_E);
+        } else {
+            move_dir.x = (double)IsKeyPressed(KEY_W) - IsKeyPressed(KEY_S);
+            move_dir.y = (double)IsKeyPressed(KEY_D) - IsKeyPressed(KEY_A);
+            move_dir.z = (double)IsKeyPressed(KEY_Q) - IsKeyPressed(KEY_E);
+        }
         if (!(move_dir.x == 0.0 && move_dir.y == 0.0 && move_dir.z == 0.0)) {
             path_trace_buffer_reset(&path_buffer);
-            pt_camera_move_vec(&DEMO_CAMERA, pt_vector3d_mul(move_dir, move_step));
+            pt_camera_move_vec(&DEMO_CAMERA, pt_vector3d_mul(move_dir, is_raster ? 0.01 : 1.0));
             if (!is_raster) trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "moved");
         }
 
-        rotate_dir.x = (double)IsKeyPressed(KEY_J) - IsKeyPressed(KEY_L);
-        rotate_dir.y = (double)IsKeyPressed(KEY_I) - IsKeyPressed(KEY_K);
-        rotate_dir.z = (double)IsKeyPressed(KEY_U) - IsKeyPressed(KEY_O);
+        if (is_raster) {
+            rotate_dir.x = (double)IsKeyDown(KEY_J) - IsKeyDown(KEY_L);
+            rotate_dir.y = (double)IsKeyDown(KEY_I) - IsKeyDown(KEY_K);
+            rotate_dir.z = (double)IsKeyDown(KEY_U) - IsKeyDown(KEY_O);
+        } else {
+            rotate_dir.x = (double)IsKeyPressed(KEY_J) - IsKeyPressed(KEY_L);
+            rotate_dir.y = (double)IsKeyPressed(KEY_I) - IsKeyPressed(KEY_K);
+            rotate_dir.z = (double)IsKeyPressed(KEY_U) - IsKeyPressed(KEY_O);
+        }
         if (!(rotate_dir.x == 0.0 && rotate_dir.y == 0.0 && rotate_dir.z == 0.0)) {
             path_trace_buffer_reset(&path_buffer);
-            pt_camera_rotate_vec(&DEMO_CAMERA, pt_vector3d_mul(rotate_dir, rotate_step));
+            pt_camera_rotate_vec(&DEMO_CAMERA, pt_vector3d_mul(rotate_dir, is_raster ? 0.03 : 3.0));
             if (!is_raster) trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "rotated");
         }
 
-        if (trace_sample) trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "running");
+        if (!is_raster && IsKeyPressed(KEY_SPACE))
+            trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "sampled");
 
         BeginDrawing();
         {

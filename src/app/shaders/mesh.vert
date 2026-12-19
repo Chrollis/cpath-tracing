@@ -3,19 +3,21 @@
 layout(location = 0) in vec3 vertex_position;
 layout(location = 1) in vec3 vertex_normal;
 
-uniform mat4 uModel;
-uniform mat4 uView;
-uniform mat4 uProjection;
+uniform mat4 uModelMat;
+uniform mat4 uViewMat;
+uniform mat4 uProjMat;
 
 out vec3 world_normal;
+out vec3 world_position;
 out float view_depth;
 
 void main() {
-    vec4 world_position = uModel * vec4(vertex_position, 1.0);
-    vec4 view_position = uView * world_position;
+    vec4 world_pos = uModelMat * vec4(vertex_position, 1.0);
+    vec4 view_pos = uViewMat * world_pos;
 
-    world_normal = mat3(uModel) * vertex_normal;
-    view_depth = -view_position.z;
+    world_normal = mat3(uModelMat) * vertex_normal;
+    world_position = world_pos.xyz;
+    view_depth = -view_pos.z;
 
-    gl_Position = uProjection * view_position;
+    gl_Position = uProjMat * view_pos;
 }

@@ -6,6 +6,17 @@
 #include "fragment_shader.h"
 #include "vertex_shader.h"
 
+void raster_uniform_location_assert(const RasterUniformLocation* loc) {
+    assert(loc != NULL);
+    assert(loc->model_mat != -1 && loc->view_mat != -1 && loc->proj_mat != -1);
+    assert(loc->view_mode != -1 && loc->near_plane != -1 && loc->far_plane != -1);
+    assert(loc->camera_position != -1 && loc->light_count != -1);
+    assert(loc->light_kind != -1 && loc->light_pos_dir != -1);
+    assert(loc->light_color != -1 && loc->light_attenuation != -1);
+    assert(loc->ambient != -1 && loc->diffuse != -1 && loc->specular != -1);
+    assert(loc->shininess != -1 && loc->emission != -1);
+}
+
 typedef struct RasterGpuVertex {
     float position[3];
     float normal[3];
@@ -20,18 +31,36 @@ RasterRenderer raster_renderer_create(const PT_Scene* scene, const PT_AssetLib* 
     res.view_mode = RASTER_VIEW_NORMAL;
 
     res.scene = pt_raster_scene_create(scene, assets);
+    assert(res.scene.lights.size <= RASTER_MAX_LIGHTS);
     int v_size = res.scene.vertices.size;
     assert(v_size < UINT16_MAX);
     int i_size = res.scene.indices.size;
 
     res.shader_program = rlLoadShaderProgram(vertex_shader, fragment_shader);
     assert(res.shader_program != 0);
-    res.view_location = rlGetLocationUniform(res.shader_program, "uView");
-    res.model_location = rlGetLocationUniform(res.shader_program, "uModel");
-    res.projection_location = rlGetLocationUniform(res.shader_program, "uProjection");
-    assert(res.view_location != -1 && res.model_location != -1 && res.projection_location != -1);
-    res.view_mode_location = rlGetLocationUniform(res.shader_program, "uViewMode");
-    assert(res.view_mode_location != -1);
+
+    res.locations.view_mat = rlGetLocationUniform(res.shader_program, "uViewMat");
+    res.locations.model_mat = rlGetLocationUniform(res.shader_program, "uModelMat");
+    res.locations.proj_mat = rlGetLocationUniform(res.shader_program, "uProjMat");
+
+    res.locations.view_mode = rlGetLocationUniform(res.shader_program, "uViewMode");
+    res.locations.near_plane = rlGetLocationUniform(res.shader_program, "uNearPlane");
+    res.locations.far_plane = rlGetLocationUniform(res.shader_program, "uFarPlane");
+
+    res.locations.camera_position = rlGetLocationUniform(res.shader_program, "uCameraPosition");
+    res.locations.light_count = rlGetLocationUniform(res.shader_program, "uLightCount");
+    res.locations.light_kind = rlGetLocationUniform(res.shader_program, "uLightKind[0]");
+    res.locations.light_pos_dir = rlGetLocationUniform(res.shader_program, "uLightPosDir[0]");
+    res.locations.light_color = rlGetLocationUniform(res.shader_program, "uLightColor[0]");
+    res.locations.light_attenuation = rlGetLocationUniform(res.shader_program, "uLightAttenuation[0]");
+
+    res.locations.ambient = rlGetLocationUniform(res.shader_program, "uAmbient");
+    res.locations.diffuse = rlGetLocationUniform(res.shader_program, "uDiffuse");
+    res.locations.specular = rlGetLocationUniform(res.shader_program, "uSpecular");
+    res.locations.shininess = rlGetLocationUniform(res.shader_program, "uShininess");
+    res.locations.emission = rlGetLocationUniform(res.shader_program, "uEmission");
+
+    raster_uniform_location_assert(&res.locations);
 
     int vertices_size = v_size * sizeof(RasterGpuVertex);
     RasterGpuVertex* vertices = (RasterGpuVertex*)malloc(vertices_size);
@@ -89,6 +118,51 @@ static Matrix raster_matrix_from_pt(const PT_Matrix4D* matrix) {
     return result;
 }
 
+static void raster_renderer_upload_lights(const RasterRenderer* self) {
+    assert(self != NULL);
+    int light_count = self->scene.lights.size;
+    assert(light_count >= 0 && light_count <= RASTER_MAX_LIGHTS);
+
+    int kinds[RASTER_MAX_LIGHTS] = {0};
+    float pos_dir[RASTER_MAX_LIGHTS * 3] = {0};
+    float color[RASTER_MAX_LIGHTS * 3] = {0};
+    float attenuation[RASTER_MAX_LIGHTS * 3] = {0};
+
+    for (int i = 0; i < light_count; ++i) {
+        const PT_Light* light = (const PT_Light*)pt_list_get_const(&self->scene.lights, i);
+        assert(light != NULL);
+
+        kinds[i] = (int)light->kind;
+        color[i * 3 + 0] = (float)(light->color.r * light->strength);
+        color[i * 3 + 1] = (float)(light->color.g * light->strength);
+        color[i * 3 + 2] = (float)(light->color.b * light->strength);
+
+        switch (light->kind) {
+            case PT_LIGHT_POINT:
+                pos_dir[i * 3 + 0] = (float)light->as.point.coor.x;
+                pos_dir[i * 3 + 1] = (float)light->as.point.coor.y;
+                pos_dir[i * 3 + 2] = (float)light->as.point.coor.z;
+                attenuation[i * 3 + 0] = (float)light->as.point.attenuation.x;
+                attenuation[i * 3 + 1] = (float)light->as.point.attenuation.y;
+                attenuation[i * 3 + 2] = (float)light->as.point.attenuation.z;
+                break;
+            case PT_LIGHT_PARALLEL:
+                pos_dir[i * 3 + 0] = (float)light->as.parallel.dir.x;
+                pos_dir[i * 3 + 1] = (float)light->as.parallel.dir.y;
+                pos_dir[i * 3 + 2] = (float)light->as.parallel.dir.z;
+                break;
+            default:
+                assert(false);
+        }
+    }
+
+    rlSetUniform(self->locations.light_count, &light_count, RL_SHADER_UNIFORM_INT, 1);
+    rlSetUniform(self->locations.light_kind, kinds, RL_SHADER_UNIFORM_INT, RASTER_MAX_LIGHTS);
+    rlSetUniform(self->locations.light_pos_dir, pos_dir, RL_SHADER_UNIFORM_VEC3, RASTER_MAX_LIGHTS);
+    rlSetUniform(self->locations.light_color, color, RL_SHADER_UNIFORM_VEC3, RASTER_MAX_LIGHTS);
+    rlSetUniform(self->locations.light_attenuation, attenuation, RL_SHADER_UNIFORM_VEC3, RASTER_MAX_LIGHTS);
+}
+
 void raster_renderer_draw(RasterRenderer* self, const PT_Camera* cam) {
     assert(self != NULL && cam != NULL);
     rlDrawRenderBatchActive();
@@ -101,19 +175,47 @@ void raster_renderer_draw(RasterRenderer* self, const PT_Camera* cam) {
     Matrix model_mat = raster_matrix_from_pt(&m), view_mat = raster_matrix_from_pt(&v),
            proj_mat = raster_matrix_from_pt(&p);
 
-    rlSetUniformMatrix(self->model_location, model_mat);
-    rlSetUniformMatrix(self->view_location, view_mat);
-    rlSetUniformMatrix(self->projection_location, proj_mat);
+    rlSetUniformMatrix(self->locations.model_mat, model_mat);
+    rlSetUniformMatrix(self->locations.view_mat, view_mat);
+    rlSetUniformMatrix(self->locations.proj_mat, proj_mat);
 
     int mode = (int)self->view_mode;
-    rlSetUniform(self->view_mode_location, &mode, RL_SHADER_UNIFORM_INT, 1);
+    float near = (float)cam->near_plane;
+    float far = (float)cam->far_plane;
+    float camera_position[3] = {(float)cam->ori.x, (float)cam->ori.y, (float)cam->ori.z};
+    rlSetUniform(self->locations.view_mode, &mode, RL_SHADER_UNIFORM_INT, 1);
+    rlSetUniform(self->locations.near_plane, &near, RL_SHADER_UNIFORM_FLOAT, 1);
+    rlSetUniform(self->locations.far_plane, &far, RL_SHADER_UNIFORM_FLOAT, 1);
+    rlSetUniform(self->locations.camera_position, camera_position, RL_SHADER_UNIFORM_VEC3, 1);
+    raster_renderer_upload_lights(self);
 
     rlEnableDepthTest();
     rlEnableDepthMask();
     rlDisableBackfaceCulling();
 
     rlEnableVertexArray(self->mesh.vao_id);
-    rlDrawVertexArrayElements(0, self->mesh.index_count, NULL);
+    int obj_size = self->scene.objects.size;
+    for (int i = 0; i < obj_size; ++i) {
+        const PT_RasterObject* obj = (const PT_RasterObject*)pt_list_get_const(&self->scene.objects, i);
+        assert(obj != NULL);
+        const PT_RasterMaterial* mat =
+            (const PT_RasterMaterial*)pt_list_get_const(&self->scene.materials, obj->material_index);
+        assert(mat != NULL);
+
+        float ambient[3] = {(float)mat->ambient.r, (float)mat->ambient.g, (float)mat->ambient.b};
+        float diffuse[3] = {(float)mat->diffuse.r, (float)mat->diffuse.g, (float)mat->diffuse.b};
+        float specular[3] = {(float)mat->specular.r, (float)mat->specular.g, (float)mat->specular.b};
+        float shininess = (float)mat->shininess;
+        float emission[3] = {(float)mat->emission.r, (float)mat->emission.g, (float)mat->emission.b};
+
+        rlSetUniform(self->locations.ambient, ambient, RL_SHADER_UNIFORM_VEC3, 1);
+        rlSetUniform(self->locations.diffuse, diffuse, RL_SHADER_UNIFORM_VEC3, 1);
+        rlSetUniform(self->locations.specular, specular, RL_SHADER_UNIFORM_VEC3, 1);
+        rlSetUniform(self->locations.shininess, &shininess, RL_SHADER_UNIFORM_FLOAT, 1);
+        rlSetUniform(self->locations.emission, emission, RL_SHADER_UNIFORM_VEC3, 1);
+
+        rlDrawVertexArrayElements(obj->begin, obj->end - obj->begin, NULL);
+    }
     rlDisableVertexArray();
 
     rlDisableDepthTest();

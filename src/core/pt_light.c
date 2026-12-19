@@ -58,7 +58,7 @@ PT_Vector3D pt_light_direction(const PT_Light* self, PT_Vector3D point) {
             return direction;
         }
         case PT_LIGHT_PARALLEL:
-            return self->as.parallel.dir;
+            return pt_vector3d_mul(self->as.parallel.dir, -1);
         default:
             assert(false);
     }
@@ -114,7 +114,7 @@ PT_LightSample pt_light_sample(const PT_Light* self, PT_Vector3D point) {
             sample.intensity = pt_light_point_intensity_at_distance(self, sample.distance);
             break;
         case PT_LIGHT_PARALLEL:
-            sample.direction = self->as.parallel.dir;
+            sample.direction = pt_vector3d_mul(self->as.parallel.dir, -1);
             sample.distance = INFINITY;
             sample.intensity = pt_color_mul(self->color, self->strength);
             break;
