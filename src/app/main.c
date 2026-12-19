@@ -19,8 +19,8 @@ static void trace_and_present(
 
 int main(int argc, char** argv) {
     (void)argc, (void)argv;
-    const int window_width = 800;
-    const int window_height = 450;
+    const int window_width = 1600;
+    const int window_height = 900;
     int omp_thread_count = omp_get_max_threads();
 
     omp_set_num_threads(omp_thread_count);
@@ -46,7 +46,7 @@ int main(int argc, char** argv) {
                 trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "path tracing");
             } else {
                 is_raster = true;
-                printf("INFO: MAIN: rasterizing");
+                printf("INFO: MAIN: rasterizing\n");
             }
         }
         if (IsKeyPressed(KEY_TAB)) {

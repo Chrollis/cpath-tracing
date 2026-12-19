@@ -28,17 +28,8 @@ typedef struct PT_RasterMaterial {
     int emission_texture;
 } PT_RasterMaterial;
 
-#define PT_RASTER_TEXTURE_FLAG_SRGB 1u
-#define PT_RASTER_TEXTURE_FLAG_FLIP_Y 2u
-
 #define PT_RASTER_TEXTURE_WIDTH 256
 #define PT_RASTER_TEXTURE_HEIGHT 256
-
-typedef struct PT_RasterTexture {
-    PT_BakedTexture image;
-    uint32_t flags;
-    double normal_strength;
-} PT_RasterTexture;
 
 PT_RasterScene pt_raster_scene_create(const PT_Scene* scene, const PT_AssetLib* assets);
 void pt_raster_scene_destroy(PT_RasterScene* self);

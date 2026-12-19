@@ -15,11 +15,15 @@ static bool near(double a, double b) {
     return fabs(a - b) < 1e-9;
 }
 
+static bool near_float(double a, double b) {
+    return fabs(a - b) < 1e-6;
+}
+
 static PT_ColorSample sample_red(const void* params, double u, double v) {
     (void)params;
     (void)u;
     (void)v;
-    return (PT_ColorSample){(PT_Color){1.0, 0.0, 0.0}, 1.0};
+    return (PT_ColorSample){(PT_Color){0.5, 0.0, 0.0}, 1.0};
 }
 
 static PT_ColorSample sample_green(const void* params, double u, double v) {
@@ -33,7 +37,7 @@ static PT_ColorSample sample_normal(const void* params, double u, double v) {
     (void)params;
     (void)u;
     (void)v;
-    return (PT_ColorSample){(PT_Color){0.5, 0.5, 1.0}, 1.0};
+    return (PT_ColorSample){(PT_Color){0.75, 0.25, 1.0}, 1.0};
 }
 
 static PT_Texture custom_texture(PT_ColorSample (*sample)(const void*, double, double)) {
@@ -169,18 +173,16 @@ int main(void) {
     CHECK(plain_material->normal_texture == -1);
     CHECK(plain_material->emission_texture == -1);
 
-    const PT_RasterTexture* red = (const PT_RasterTexture*)pt_list_get_const(&raster.textures, 0);
-    const PT_RasterTexture* green = (const PT_RasterTexture*)pt_list_get_const(&raster.textures, 1);
-    const PT_RasterTexture* normal = (const PT_RasterTexture*)pt_list_get_const(&raster.textures, 2);
-    CHECK(red->image.width == PT_RASTER_TEXTURE_WIDTH && red->image.height == PT_RASTER_TEXTURE_HEIGHT);
-    CHECK(red->flags & PT_RASTER_TEXTURE_FLAG_SRGB);
-    CHECK(red->image.pixels[0] == 255 && red->image.pixels[1] == 0 && red->image.pixels[2] == 0);
-    CHECK((green->flags & PT_RASTER_TEXTURE_FLAG_SRGB) == 0u);
-    CHECK(green->image.pixels[0] == 0 && green->image.pixels[1] == 255 && green->image.pixels[2] == 0);
-    CHECK(green->image.pixels[3] == 128);
-    CHECK(normal->flags & PT_RASTER_TEXTURE_FLAG_FLIP_Y);
-    CHECK(near(normal->normal_strength, 0.75));
-    CHECK(normal->image.pixels[0] == 128 && normal->image.pixels[1] == 128 && normal->image.pixels[2] == 255);
+    const PT_BakedTexture* red = (const PT_BakedTexture*)pt_list_get_const(&raster.textures, 0);
+    const PT_BakedTexture* green = (const PT_BakedTexture*)pt_list_get_const(&raster.textures, 1);
+    const PT_BakedTexture* normal = (const PT_BakedTexture*)pt_list_get_const(&raster.textures, 2);
+    CHECK(red->width == PT_RASTER_TEXTURE_WIDTH && red->height == PT_RASTER_TEXTURE_HEIGHT);
+    CHECK(near_float(red->pixels[0], pt_srgb_channel_to_linear(0.5)));
+    CHECK(near_float(red->pixels[1], 0.0) && near_float(red->pixels[2], 0.0) && near_float(red->pixels[3], 1.0));
+    CHECK(near_float(green->pixels[0], 0.0) && near_float(green->pixels[1], 1.0) && near_float(green->pixels[2], 0.0));
+    CHECK(near_float(green->pixels[3], 0.5));
+    CHECK(near_float(normal->pixels[0], 0.375) && near_float(normal->pixels[1], 0.375));
+    CHECK(near_float(normal->pixels[2], 1.0) && near_float(normal->pixels[3], 1.0));
 
     pt_raster_scene_destroy(&raster);
     CHECK(raster.vertices.data == NULL && raster.vertices.size == 0);

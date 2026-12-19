@@ -8,26 +8,27 @@ PT_Camera DEMO_CAMERA;
 
 static bool demo_initialized = false;
 
+// Custom textures are baked over [0,1]^2 and sampled with repeat, so every frequency is in whole cycles per UV unit.
 typedef struct DemoCheckerParams {
-    double frequency;
+    int frequency;  // Even, so checker parity is unchanged after adding 1 to u or v.
     double offset_u, offset_v;
     PT_Color color_a, color_b;
 } DemoCheckerParams;
 
 typedef struct DemoStripeParams {
-    double frequency_u, frequency_v;
+    int frequency_u, frequency_v;
     double offset;
     PT_Color color_a, color_b;
 } DemoStripeParams;
 
 typedef struct DemoNormalParams {
-    double frequency;
+    int frequency;
     double phase_u, phase_v;
     double amplitude;
 } DemoNormalParams;
 
 typedef struct DemoImrtParams {
-    double frequency_u, frequency_v;
+    int frequency_u, frequency_v;
     double phase;
     double roughness_min;
 } DemoImrtParams;
@@ -44,6 +45,11 @@ static PT_Color demo_random_color(PT_XorRng* rng, double mn, double mx) {
         pt_xor_rng_rand_range(rng, mn, mx),
         pt_xor_rng_rand_range(rng, mn, mx),
     };
+}
+
+static int demo_random_int(PT_XorRng* rng, int mn, int mx) {
+    assert(rng != NULL && mn <= mx);
+    return mn + (int)floor(pt_xor_rng_rand(rng) * (double)(mx - mn + 1));
 }
 
 static PT_ColorSample demo_checker_sample(const void* params, double u, double v) {
@@ -180,25 +186,25 @@ void demo_create_programmatic_assets_and_scene_randomly(uint32_t seed) {
     DEMO_SCENE =
         pt_scene_create(PT_SCENE_USS, (PT_SceneAccelParams){.bvh_leaf_size = 2, .uss_nx = 4, .uss_ny = 4, .uss_nz = 4});
 
-    demo_checker_params.frequency = pt_xor_rng_rand_range(&rng, 0.55, 0.9);
+    demo_checker_params.frequency = 2 * demo_random_int(&rng, 1, 2);
     demo_checker_params.offset_u = pt_xor_rng_rand_range(&rng, 0.0, 1.0);
     demo_checker_params.offset_v = pt_xor_rng_rand_range(&rng, 0.0, 1.0);
     demo_checker_params.color_a = demo_random_color(&rng, 0.15, 0.45);
     demo_checker_params.color_b = demo_random_color(&rng, 0.60, 0.95);
 
-    demo_stripe_params.frequency_u = pt_xor_rng_rand_range(&rng, 2.0, 5.0);
-    demo_stripe_params.frequency_v = pt_xor_rng_rand_range(&rng, 0.5, 2.0);
+    demo_stripe_params.frequency_u = demo_random_int(&rng, 2, 5);
+    demo_stripe_params.frequency_v = demo_random_int(&rng, 1, 2);
     demo_stripe_params.offset = pt_xor_rng_rand_range(&rng, 0.0, 1.0);
     demo_stripe_params.color_a = demo_random_color(&rng, 0.18, 0.50);
     demo_stripe_params.color_b = demo_random_color(&rng, 0.60, 0.95);
 
-    demo_normal_params.frequency = pt_xor_rng_rand_range(&rng, 1.5, 3.2);
+    demo_normal_params.frequency = demo_random_int(&rng, 2, 3);
     demo_normal_params.phase_u = pt_xor_rng_rand_range(&rng, 0.0, 1.0);
     demo_normal_params.phase_v = pt_xor_rng_rand_range(&rng, 0.0, 1.0);
     demo_normal_params.amplitude = pt_xor_rng_rand_range(&rng, 0.25, 0.45);
 
-    demo_imrt_params.frequency_u = pt_xor_rng_rand_range(&rng, 1.0, 3.0);
-    demo_imrt_params.frequency_v = pt_xor_rng_rand_range(&rng, 0.5, 2.0);
+    demo_imrt_params.frequency_u = demo_random_int(&rng, 1, 3);
+    demo_imrt_params.frequency_v = demo_random_int(&rng, 1, 2);
     demo_imrt_params.phase = pt_xor_rng_rand_range(&rng, 0.0, 1.0);
     demo_imrt_params.roughness_min = pt_xor_rng_rand_range(&rng, 0.35, 0.65);
 

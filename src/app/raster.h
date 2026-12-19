@@ -27,9 +27,9 @@ typedef struct RasterUniformLocation {
     int light_kind, light_pos_dir, light_color, light_attenuation;
     int ambient, diffuse, specular;
     int shininess, emission;
+    int color_texture, has_color_texture;
+    int normal_texture, has_normal_texture;
 } RasterUniformLocation;
-
-void raster_uniform_location_assert(const RasterUniformLocation* loc);
 
 typedef struct RasterRenderer {
     PT_RasterScene scene;
@@ -39,6 +39,7 @@ typedef struct RasterRenderer {
     RasterUniformLocation locations;
 
     RasterViewMode view_mode;
+    unsigned int* texture_ids;
 } RasterRenderer;
 
 RasterRenderer raster_renderer_create(const PT_Scene* scene, const PT_AssetLib* assets);

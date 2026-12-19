@@ -65,23 +65,52 @@ PT_ColorSample pt_image_texture_sample(const PT_ImageTexture* texture, double u,
     return raw;
 }
 
-PT_BakedTexture pt_baked_texture_create(const PT_Texture* src, int width, int height) {
-    assert(src != NULL && width > 0 && height > 0);
-    assert(width <= INT_MAX / height / 4);
+static PT_BakedTexture pt_baked_texture_create_empty(int width, int height) {
+    assert(width > 0 && height > 0);
+    assert((size_t)width <= SIZE_MAX / (size_t)height / (4 * sizeof(float)));
     PT_BakedTexture tex = {0};
     tex.height = height;
     tex.width = width;
-    tex.pixels = (uint8_t*)malloc(4 * width * height);
+    tex.pixels = (float*)malloc(4 * sizeof(float) * (size_t)width * (size_t)height);
     assert(tex.pixels != NULL);
+    return tex;
+}
+
+PT_BakedTexture pt_baked_color_texture_create(const PT_ColorTexture* src, int width, int height) {
+    assert(src != NULL);
+    PT_BakedTexture tex = pt_baked_texture_create_empty(width, height);
     double rw = 1.0 / width, rh = 1.0 / height;
-    double u, v;
-    uint32_t* pixel = (uint32_t*)tex.pixels;
+    float* pixel = tex.pixels;
     for (int ih = 0; ih < height; ++ih) {
         for (int iw = 0; iw < width; ++iw) {
-            u = (iw + 0.5) * rw;
-            v = (ih + 0.5) * rh;
-            PT_ColorSample color = pt_texture_sample(src, u, v);
-            *(pixel++) = pt_color_sample_to_R8G8B8A8(color);
+            double u = (iw + 0.5) * rw;
+            double v = (ih + 0.5) * rh;
+            PT_ColorSample color = pt_color_texture_sample(src, u, v);
+            pixel[0] = (float)color.rgb.r;
+            pixel[1] = (float)color.rgb.g;
+            pixel[2] = (float)color.rgb.b;
+            pixel[3] = (float)color.alpha;
+            pixel += 4;
+        }
+    }
+    return tex;
+}
+
+PT_BakedTexture pt_baked_normal_texture_create(const PT_NormalTexture* src, int width, int height) {
+    assert(src != NULL);
+    PT_BakedTexture tex = pt_baked_texture_create_empty(width, height);
+    double rw = 1.0 / width, rh = 1.0 / height;
+    float* pixel = tex.pixels;
+    for (int ih = 0; ih < height; ++ih) {
+        for (int iw = 0; iw < width; ++iw) {
+            double u = (iw + 0.5) * rw;
+            double v = (ih + 0.5) * rh;
+            PT_Vector3D normal = pt_normal_texture_sample(src, u, v);
+            pixel[0] = (float)normal.x;
+            pixel[1] = (float)normal.y;
+            pixel[2] = (float)normal.z;
+            pixel[3] = 1.0f;
+            pixel += 4;
         }
     }
     return tex;

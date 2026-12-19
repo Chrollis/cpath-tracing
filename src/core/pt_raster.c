@@ -18,12 +18,8 @@ static int pt_raster_color_texture_index(
     const PT_ColorTexture* source = pt_asset_lib_get_color_texture(assets, texture_id);
     if (source == NULL) return -1;
 
-    PT_RasterTexture texture = {0};
-    texture.image =
-        pt_baked_texture_create(&source->data, PT_RASTER_TEXTURE_WIDTH, PT_RASTER_TEXTURE_HEIGHT);
-    if (source->color_space == PT_COLOR_SPACE_SRGB) {
-        texture.flags |= PT_RASTER_TEXTURE_FLAG_SRGB;
-    }
+    PT_BakedTexture texture =
+        pt_baked_color_texture_create(source, PT_RASTER_TEXTURE_WIDTH, PT_RASTER_TEXTURE_HEIGHT);
 
     int index = textures->size;
     pt_list_push_back(textures, &texture);
@@ -47,13 +43,8 @@ static int pt_raster_normal_texture_index(
     const PT_NormalTexture* source = pt_asset_lib_get_normal_texture(assets, texture_id);
     if (source == NULL) return -1;
 
-    PT_RasterTexture texture = {0};
-    texture.image =
-        pt_baked_texture_create(&source->data, PT_RASTER_TEXTURE_WIDTH, PT_RASTER_TEXTURE_HEIGHT);
-    if (source->flip_y) {
-        texture.flags |= PT_RASTER_TEXTURE_FLAG_FLIP_Y;
-    }
-    texture.normal_strength = source->strength;
+    PT_BakedTexture texture =
+        pt_baked_normal_texture_create(source, PT_RASTER_TEXTURE_WIDTH, PT_RASTER_TEXTURE_HEIGHT);
 
     int index = textures->size;
     pt_list_push_back(textures, &texture);
@@ -118,7 +109,7 @@ PT_RasterScene pt_raster_scene_create(const PT_Scene* scene, const PT_AssetLib* 
     res.vertices = pt_list_create(0, NULL, (int)sizeof(PT_Vertex));
     res.indices = pt_list_create(0, NULL, (int)sizeof(int));
     res.lights = pt_list_create(0, NULL, (int)sizeof(PT_Light));
-    res.textures = pt_list_create(0, NULL, (int)sizeof(PT_RasterTexture));
+    res.textures = pt_list_create(0, NULL, (int)sizeof(PT_BakedTexture));
     res.materials = pt_list_create(0, NULL, (int)sizeof(PT_RasterMaterial));
 
     int material_cache[PT_ASSET_LIB_MATERIAL_MAX_SIZE];
@@ -161,8 +152,8 @@ PT_RasterScene pt_raster_scene_create(const PT_Scene* scene, const PT_AssetLib* 
 void pt_raster_scene_destroy(PT_RasterScene* self) {
     assert(self != NULL);
     for (int i = 0; i < self->textures.size; ++i) {
-        PT_RasterTexture* texture = (PT_RasterTexture*)pt_list_get(&self->textures, i);
-        pt_baked_texture_destroy(&texture->image);
+        PT_BakedTexture* texture = (PT_BakedTexture*)pt_list_get(&self->textures, i);
+        pt_baked_texture_destroy(texture);
     }
     pt_list_destroy(&self->objects);
     pt_list_destroy(&self->vertices);

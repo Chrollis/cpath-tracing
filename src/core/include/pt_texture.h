@@ -27,14 +27,12 @@ typedef struct PT_Texture {
 } PT_Texture;
 
 typedef struct PT_BakedTexture {
-    uint8_t* pixels;  // RGBA
+    float* pixels;  // RGBA: linear color values or tangent-space normal xyz + alpha
     int width, height;
 } PT_BakedTexture;
 
 PT_ColorSample pt_texture_sample(const PT_Texture* texture, double u, double v);
 PT_ColorSample pt_image_texture_sample(const PT_ImageTexture* texture, double u, double v);
-
-PT_BakedTexture pt_baked_texture_create(const PT_Texture* src, int width, int height);
 void pt_baked_texture_destroy(PT_BakedTexture* self);
 
 typedef struct PT_ColorTexture {
@@ -49,6 +47,9 @@ typedef struct PT_NormalTexture {
     bool flip_y;
     double strength;
 } PT_NormalTexture;
+
+PT_BakedTexture pt_baked_color_texture_create(const PT_ColorTexture* src, int width, int height);
+PT_BakedTexture pt_baked_normal_texture_create(const PT_NormalTexture* src, int width, int height);
 
 // Returns a tangent-space normal. Apply it to shading with pt_tbn_apply_normal().
 PT_Vector3D pt_normal_texture_sample(const PT_NormalTexture* texture, double u, double v);
