@@ -1,10 +1,10 @@
 #include "pt_light.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 
 PT_Light pt_light_point_create(PT_Color color, double strength, PT_Vector3D coor, PT_Vector3D attenuation) {
-    assert(strength >= 0.0);
-    assert(attenuation.x > 0.0 && attenuation.y >= 0.0 && attenuation.z >= 0.0);
+    PT_ASSERT(strength >= 0.0);
+    PT_ASSERT(attenuation.x > 0.0 && attenuation.y >= 0.0 && attenuation.z >= 0.0);
     PT_Light light = {0};
     light.color = color;
     light.kind = PT_LIGHT_POINT;
@@ -15,8 +15,8 @@ PT_Light pt_light_point_create(PT_Color color, double strength, PT_Vector3D coor
 }
 
 PT_Light pt_light_parallel_create(PT_Color color, double strength, PT_Vector3D dir) {
-    assert(strength >= 0.0);
-    assert(pt_vector3d_norm(dir) > PT_EPS);
+    PT_ASSERT(strength >= 0.0);
+    PT_ASSERT(pt_vector3d_norm(dir) > PT_EPS);
     PT_Light light = {0};
     light.color = color;
     light.kind = PT_LIGHT_PARALLEL;
@@ -26,7 +26,7 @@ PT_Light pt_light_parallel_create(PT_Color color, double strength, PT_Vector3D d
 }
 
 static void pt_light_point_geometry(const PT_Light* self, PT_Vector3D point, PT_Vector3D* direction, double* distance) {
-    assert(self != NULL && self->kind == PT_LIGHT_POINT);
+    PT_ASSERT(self != NULL && self->kind == PT_LIGHT_POINT);
     PT_Vector3D offset = pt_vector3d_sub(self->as.point.coor, point);
     double d = pt_vector3d_norm(offset);
     if (direction != NULL) {
@@ -36,7 +36,7 @@ static void pt_light_point_geometry(const PT_Light* self, PT_Vector3D point, PT_
 }
 
 static PT_Color pt_light_point_intensity_at_distance(const PT_Light* self, double d) {
-    assert(self != NULL && self->kind == PT_LIGHT_POINT);
+    PT_ASSERT(self != NULL && self->kind == PT_LIGHT_POINT);
     PT_Color res = pt_color_mul(self->color, self->strength);
     if (self->strength == 0.0) return res;
     double att = self->as.point.attenuation.x + self->as.point.attenuation.y * d + self->as.point.attenuation.z * d * d;
@@ -50,7 +50,7 @@ static PT_Ray pt_light_ray_toward(PT_Vector3D point, PT_Vector3D direction) {
 }
 
 PT_Vector3D pt_light_direction(const PT_Light* self, PT_Vector3D point) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     switch (self->kind) {
         case PT_LIGHT_POINT: {
             PT_Vector3D direction = {0};
@@ -60,13 +60,13 @@ PT_Vector3D pt_light_direction(const PT_Light* self, PT_Vector3D point) {
         case PT_LIGHT_PARALLEL:
             return pt_vector3d_mul(self->as.parallel.dir, -1);
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     return (PT_Vector3D){0.0, 0.0, 1.0};
 }
 
 double pt_light_distance(const PT_Light* self, PT_Vector3D point) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     switch (self->kind) {
         case PT_LIGHT_POINT: {
             double d = 0.0;
@@ -76,13 +76,13 @@ double pt_light_distance(const PT_Light* self, PT_Vector3D point) {
         case PT_LIGHT_PARALLEL:
             break;
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     return INFINITY;
 }
 
 PT_Color pt_light_intensity(const PT_Light* self, PT_Vector3D point) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     PT_Color res = pt_color_mul(self->color, self->strength);
     if (self->strength == 0.0) return res;
     switch (self->kind) {
@@ -94,19 +94,19 @@ PT_Color pt_light_intensity(const PT_Light* self, PT_Vector3D point) {
         case PT_LIGHT_PARALLEL:
             break;
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     return res;
 }
 
 PT_Ray pt_light_shadow_ray(const PT_Light* self, PT_Vector3D point) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     PT_Vector3D dir = pt_light_direction(self, point);
     return pt_light_ray_toward(point, dir);
 }
 
 PT_LightSample pt_light_sample(const PT_Light* self, PT_Vector3D point) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     PT_LightSample sample = {0};
     switch (self->kind) {
         case PT_LIGHT_POINT:
@@ -119,7 +119,7 @@ PT_LightSample pt_light_sample(const PT_Light* self, PT_Vector3D point) {
             sample.intensity = pt_color_mul(self->color, self->strength);
             break;
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     sample.shadow_ray = pt_light_ray_toward(point, sample.direction);
     return sample;

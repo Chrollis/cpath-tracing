@@ -1,5 +1,5 @@
 #include "path_trace.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <limits.h>
 #include <math.h>
 #include <omp.h>
@@ -7,23 +7,23 @@
 #include "pt_path.h"
 
 PathTraceBuffer path_trace_buffer_create(int width, int height) {
-    assert(width > 0 && height > 0 && width <= INT_MAX / height);
+    PT_ASSERT(width > 0 && height > 0 && width <= INT_MAX / height);
     PathTraceBuffer buffer = {0};
     buffer.width = width;
     buffer.height = height;
     buffer.accumulation = (PT_Color*)calloc(width * height, sizeof(PT_Color));
-    assert(buffer.accumulation != NULL);
+    PT_ASSERT(buffer.accumulation != NULL);
     return buffer;
 }
 
 void path_trace_buffer_destroy(PathTraceBuffer* buffer) {
-    assert(buffer != NULL);
+    PT_ASSERT(buffer != NULL);
     free(buffer->accumulation);
     *buffer = (PathTraceBuffer){0};
 }
 
 void path_trace_buffer_reset(PathTraceBuffer* buffer) {
-    assert(buffer != NULL);
+    PT_ASSERT(buffer != NULL);
     buffer->sample_count = 0;
     int size = buffer->width * buffer->height;
     for (int i = 0; i < size; ++i) {
@@ -32,9 +32,9 @@ void path_trace_buffer_reset(PathTraceBuffer* buffer) {
 }
 
 void path_trace_buffer_to_image(const PathTraceBuffer* buffer, Image* image) {
-    assert(buffer != NULL && image != NULL);
-    assert(image->width == buffer->width && image->height == buffer->height);
-    assert(image->data != NULL && image->format == PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    PT_ASSERT(buffer != NULL && image != NULL);
+    PT_ASSERT(image->width == buffer->width && image->height == buffer->height);
+    PT_ASSERT(image->data != NULL && image->format == PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
     uint32_t* pixel = (uint32_t*)image->data;
     for (int row = 0; row < buffer->height; ++row) {
         for (int col = 0; col < buffer->width; ++col) {
@@ -56,9 +56,9 @@ void path_trace_buffer_trace_once(
     const PT_AssetLib* assets,
     const uint32_t* seed,
     PathTraceConfig config) {
-    assert(buffer != NULL && buffer->width > 0 && buffer->height > 0);
-    assert(camera != NULL && scene != NULL && assets != NULL);
-    assert(config.min_depth >= 0 && config.min_depth <= config.max_depth);
+    PT_ASSERT(buffer != NULL && buffer->width > 0 && buffer->height > 0);
+    PT_ASSERT(camera != NULL && scene != NULL && assets != NULL);
+    PT_ASSERT(config.min_depth >= 0 && config.min_depth <= config.max_depth);
 
     double inv_width = 1.0 / buffer->width, inv_height = 1.0 / buffer->height;
 
@@ -76,7 +76,7 @@ void path_trace_buffer_trace_once(
         for (int col = 0; col < buffer->width; ++col) {
             double u = (col + pt_xor_rng_rand(&rng)) * inv_width;
             PT_Ray ray = pt_camera_get_ray(camera, u, v);
-            pt_medium_stack_clear(&medium_stack);
+            pt_path_init_medium(scene, assets, ray, &medium_stack);
 
             buffer->accumulation[row * buffer->width + col] = pt_color_add(
                 buffer->accumulation[row * buffer->width + col],

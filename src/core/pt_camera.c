@@ -1,9 +1,9 @@
 #include "pt_camera.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 
 PT_Ray pt_camera_get_ray(const PT_Camera* self, double u, double v) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     switch (self->kind) {
         case PT_PROJECTION_PERSPECTIVE: {
             double half_height = self->near_plane * tan(self->vfov * 0.5 * PT_PI / 180.0);
@@ -29,48 +29,48 @@ PT_Ray pt_camera_get_ray(const PT_Camera* self, double u, double v) {
             return pt_ray_create(origin, self->forward);
         }
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     return (PT_Ray){0};
 }
 
 void pt_camera_reset_up(PT_Camera* self) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     self->forward = pt_vector3d_unit(pt_vector3d_sub(self->look_at, self->ori));
     self->right = pt_vector3d_unit(pt_vector3d_cross(self->forward, self->world_up));
     self->up = pt_vector3d_unit(pt_vector3d_cross(self->right, self->forward));
 }
 
 void pt_camera_move_forward(PT_Camera* self, double distance) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     PT_Vector3D delta = pt_vector3d_mul(self->forward, distance);
     self->ori = pt_vector3d_add(self->ori, delta);
     self->look_at = pt_vector3d_add(self->look_at, delta);
 }
 
 void pt_camera_move_right(PT_Camera* self, double distance) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     PT_Vector3D delta = pt_vector3d_mul(self->right, distance);
     self->ori = pt_vector3d_add(self->ori, delta);
     self->look_at = pt_vector3d_add(self->look_at, delta);
 }
 
 void pt_camera_move_up(PT_Camera* self, double distance) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     PT_Vector3D delta = pt_vector3d_mul(self->up, distance);
     self->ori = pt_vector3d_add(self->ori, delta);
     self->look_at = pt_vector3d_add(self->look_at, delta);
 }
 
 void pt_camera_move_vec(PT_Camera* self, PT_Vector3D vec) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     pt_camera_move_forward(self, vec.x);
     pt_camera_move_right(self, vec.y);
     pt_camera_move_up(self, vec.z);
 }
 
 void pt_camera_rotate_yaw(PT_Camera* self, double angle) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     double rad = angle * PT_PI / 180.0;
     PT_Vector4D q = pt_vector4d_quaternion_from_axis_and_angle(self->up, rad);
     self->forward = pt_vector3d_unit(pt_vector4d_quaternion_rotate(q, self->forward));
@@ -80,7 +80,7 @@ void pt_camera_rotate_yaw(PT_Camera* self, double angle) {
 }
 
 void pt_camera_rotate_pitch(PT_Camera* self, double angle) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     double rad = angle * PT_PI / 180.0;
     PT_Vector4D q = pt_vector4d_quaternion_from_axis_and_angle(self->right, rad);
     self->forward = pt_vector3d_unit(pt_vector4d_quaternion_rotate(q, self->forward));
@@ -90,7 +90,7 @@ void pt_camera_rotate_pitch(PT_Camera* self, double angle) {
 }
 
 void pt_camera_rotate_roll(PT_Camera* self, double angle) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     double rad = angle * PT_PI / 180.0;
     PT_Vector4D q = pt_vector4d_quaternion_from_axis_and_angle(self->forward, rad);
     self->right = pt_vector3d_unit(pt_vector4d_quaternion_rotate(q, self->right));
@@ -98,14 +98,14 @@ void pt_camera_rotate_roll(PT_Camera* self, double angle) {
 }
 
 void pt_camera_rotate_vec(PT_Camera* self, PT_Vector3D vec) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     pt_camera_rotate_yaw(self, vec.x);
     pt_camera_rotate_pitch(self, vec.y);
     pt_camera_rotate_roll(self, vec.z);
 }
 
 PT_Matrix4D pt_camera_view_matrix(const PT_Camera* self) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     double tx = -pt_vector3d_dot(self->right, self->ori);
     double ty = -pt_vector3d_dot(self->up, self->ori);
     double tz = pt_vector3d_dot(self->forward, self->ori);
@@ -116,7 +116,7 @@ PT_Matrix4D pt_camera_view_matrix(const PT_Camera* self) {
 }
 
 PT_Matrix4D pt_camera_projection_matrix(const PT_Camera* self) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     switch (self->kind) {
         case PT_PROJECTION_PERSPECTIVE: {
             double b = 1.0 / tan(self->vfov * 0.5 * PT_PI / 180.0);
@@ -135,7 +135,7 @@ PT_Matrix4D pt_camera_projection_matrix(const PT_Camera* self) {
             return pt_matrix4d_from_array(data);
         }
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     return (PT_Matrix4D){0};
 }

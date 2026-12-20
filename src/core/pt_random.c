@@ -1,5 +1,5 @@
 #include "pt_random.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 
 #ifdef _WIN32
@@ -50,7 +50,7 @@ PT_XorRng pt_xor_rng_from_time_and_thread() {
 }
 
 static uint32_t pt_xor_rng_shift(PT_XorRng* rng) {
-    assert(rng != NULL);
+    PT_ASSERT(rng != NULL);
     uint32_t t = rng->x ^ (rng->x << 11);
     rng->x = rng->y;
     rng->y = rng->z;
@@ -61,17 +61,17 @@ static uint32_t pt_xor_rng_shift(PT_XorRng* rng) {
 
 double pt_xor_rng_rand(PT_XorRng* rng) {
     static double ratio = 1.0 / 4294967296;
-    assert(rng != NULL);
+    PT_ASSERT(rng != NULL);
     return pt_xor_rng_shift(rng) * ratio;
 }
 
 double pt_xor_rng_rand_range(PT_XorRng* rng, double mn, double mx) {
-    assert(rng != NULL);
+    PT_ASSERT(rng != NULL);
     return mn + (mx - mn) * pt_xor_rng_rand(rng);
 }
 
 PT_Vector3D pt_xor_rng_rand_in_unit_sphere(PT_XorRng* rng) {
-    assert(rng != NULL);
+    PT_ASSERT(rng != NULL);
     while (true) {
         PT_Vector3D p = {
             pt_xor_rng_rand_range(rng, -1.0, 1.0), pt_xor_rng_rand_range(rng, -1.0, 1.0),
@@ -83,18 +83,18 @@ PT_Vector3D pt_xor_rng_rand_in_unit_sphere(PT_XorRng* rng) {
 }
 
 PT_Vector3D pt_xor_rng_rand_on_unit_sphere(PT_XorRng* rng) {
-    assert(rng != NULL);
+    PT_ASSERT(rng != NULL);
     return pt_vector3d_unit(pt_xor_rng_rand_in_unit_sphere(rng));
 }
 
 PT_Vector3D pt_xor_rng_rand_on_hemisphere(PT_XorRng* rng, PT_Vector3D normal) {
-    assert(rng != NULL);
+    PT_ASSERT(rng != NULL);
     PT_Vector3D p = pt_xor_rng_rand_on_unit_sphere(rng);
     return pt_vector3d_dot(p, normal) > PT_EPS ? p : pt_vector3d_mul(p, -1.0);
 }
 
 PT_Vector3D pt_xor_rng_rand_cosine_direction(PT_XorRng* rng, PT_Vector3D normal) {
-    assert(rng != NULL);
+    PT_ASSERT(rng != NULL);
     double r1 = pt_xor_rng_rand(rng);
     double r2 = pt_xor_rng_rand(rng);
 

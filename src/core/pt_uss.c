@@ -1,18 +1,18 @@
 #include "pt_uss.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <limits.h>
 #include <math.h>
 #include <stdlib.h>
 #include "pt_shapes.h"
 
 PT_USS pt_uss_create(PT_Shape* const* slots, int slot_count, int nx, int ny, int nz) {
-    assert(slots != NULL || slot_count == 0);
-    assert(slot_count >= 0 && nx > 0 && ny > 0 && nz > 0);
-    assert(nx <= INT_MAX / ny);
+    PT_ASSERT(slots != NULL || slot_count == 0);
+    PT_ASSERT(slot_count >= 0 && nx > 0 && ny > 0 && nz > 0);
+    PT_ASSERT(nx <= INT_MAX / ny);
     int xy = nx * ny;
-    assert(xy <= INT_MAX / nz);
+    PT_ASSERT(xy <= INT_MAX / nz);
     int cell_count = xy * nz;
-    assert(cell_count <= INT_MAX / (int)sizeof(PT_USSCell));
+    PT_ASSERT(cell_count <= INT_MAX / (int)sizeof(PT_USSCell));
 
     PT_USS uss = {0};
     uss.nx = nx;
@@ -48,7 +48,7 @@ PT_USS pt_uss_create(PT_Shape* const* slots, int slot_count, int nx, int ny, int
     uss.inv_step = (PT_Vector3D){1.0 / uss.step.x, 1.0 / uss.step.y, 1.0 / uss.step.z};
 
     uss.cells = (PT_USSCell*)calloc(cell_count, sizeof(PT_USSCell));
-    assert(uss.cells != NULL);
+    PT_ASSERT(uss.cells != NULL);
     for (int i = 0; i < cell_count; ++i) {
         uss.cells[i].indices = pt_list_create(0, NULL, (int)sizeof(int));
     }
@@ -78,7 +78,7 @@ PT_USS pt_uss_create(PT_Shape* const* slots, int slot_count, int nx, int ny, int
 }
 
 void pt_uss_destroy(PT_USS* self) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     if (self->cells != NULL) {
         for (int i = 0; i < self->cell_count; ++i) {
             pt_list_destroy(&self->cells[i].indices);
@@ -96,7 +96,7 @@ bool pt_uss_intersect(
     double t_mn,
     double t_mx,
     PT_HitRecord* rec) {
-    assert(self != NULL && slots != NULL && slot_count >= 0 && rec != NULL);
+    PT_ASSERT(self != NULL && slots != NULL && slot_count >= 0 && rec != NULL);
     if (self->cells == NULL) return false;
     double t_en, t_ex;
     if (!pt_aabb_hit(&self->bounds, ray, t_mn, t_mx, &t_en, &t_ex)) {
@@ -126,7 +126,7 @@ bool pt_uss_intersect(
         for (int i = 0; i < cell_indices->size; ++i) {
             PT_HitRecord candidate = {0};
             int obj_index = *(const int*)pt_list_get_const(cell_indices, i);
-            assert(obj_index >= 0 && obj_index < slot_count);
+            PT_ASSERT(obj_index >= 0 && obj_index < slot_count);
             if (obj_index < 0 || obj_index >= slot_count) continue;
             const PT_Shape* obj = slots[obj_index];
             if (obj == NULL) continue;
@@ -179,7 +179,7 @@ bool pt_uss_any_hit(
     PT_Ray ray,
     double t_mn,
     double t_mx) {
-    assert(self != NULL && slots != NULL && slot_count >= 0);
+    PT_ASSERT(self != NULL && slots != NULL && slot_count >= 0);
     if (self->cells == NULL) return false;
     double t_en, t_ex;
     if (!pt_aabb_hit(&self->bounds, ray, t_mn, t_mx, &t_en, &t_ex)) {
@@ -206,7 +206,7 @@ bool pt_uss_any_hit(
         PT_List* cell_indices = &self->cells[ix + self->nx * (iy + self->ny * iz)].indices;
         for (int i = 0; i < cell_indices->size; ++i) {
             int obj_index = *(const int*)pt_list_get_const(cell_indices, i);
-            assert(obj_index >= 0 && obj_index < slot_count);
+            PT_ASSERT(obj_index >= 0 && obj_index < slot_count);
             if (obj_index < 0 || obj_index >= slot_count) continue;
             const PT_Shape* obj = slots[obj_index];
             if (obj == NULL) continue;

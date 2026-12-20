@@ -1,5 +1,5 @@
 #include "pt_raster.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 
 static int pt_raster_color_texture_index(
@@ -7,9 +7,9 @@ static int pt_raster_color_texture_index(
     PT_ObjectId texture_id,
     int* texture_cache,
     PT_List* textures) {
-    assert(assets != NULL && texture_cache != NULL && textures != NULL);
+    PT_ASSERT(assets != NULL && texture_cache != NULL && textures != NULL);
     if (texture_id == PT_OBJECT_ID_INVALID) return -1;
-    assert(texture_id >= 0 && texture_id < PT_ASSET_LIB_COLOR_TEXTURE_MAX_SIZE);
+    PT_ASSERT(texture_id >= 0 && texture_id < PT_ASSET_LIB_COLOR_TEXTURE_MAX_SIZE);
     if (texture_id < 0 || texture_id >= PT_ASSET_LIB_COLOR_TEXTURE_MAX_SIZE) return -1;
 
     int cached = texture_cache[texture_id];
@@ -32,9 +32,9 @@ static int pt_raster_normal_texture_index(
     PT_ObjectId texture_id,
     int* texture_cache,
     PT_List* textures) {
-    assert(assets != NULL && texture_cache != NULL && textures != NULL);
+    PT_ASSERT(assets != NULL && texture_cache != NULL && textures != NULL);
     if (texture_id == PT_OBJECT_ID_INVALID) return -1;
-    assert(texture_id >= 0 && texture_id < PT_ASSET_LIB_NORMAL_TEXTURE_MAX_SIZE);
+    PT_ASSERT(texture_id >= 0 && texture_id < PT_ASSET_LIB_NORMAL_TEXTURE_MAX_SIZE);
     if (texture_id < 0 || texture_id >= PT_ASSET_LIB_NORMAL_TEXTURE_MAX_SIZE) return -1;
 
     int cached = texture_cache[texture_id];
@@ -60,18 +60,18 @@ static int pt_raster_material_index(
     int* normal_texture_cache,
     PT_List* materials,
     PT_List* textures) {
-    assert(
+    PT_ASSERT(
         assets != NULL && material_cache != NULL && color_texture_cache != NULL &&
         normal_texture_cache != NULL && materials != NULL && textures != NULL);
     if (material_id == PT_OBJECT_ID_INVALID) return -1;
-    assert(material_id >= 0 && material_id < PT_ASSET_LIB_MATERIAL_MAX_SIZE);
+    PT_ASSERT(material_id >= 0 && material_id < PT_ASSET_LIB_MATERIAL_MAX_SIZE);
     if (material_id < 0 || material_id >= PT_ASSET_LIB_MATERIAL_MAX_SIZE) return -1;
 
     int cached = material_cache[material_id];
     if (cached >= 0) return cached;
 
     const PT_PBRMaterial* source = pt_asset_lib_get_material(assets, material_id);
-    assert(source != NULL);
+    PT_ASSERT(source != NULL);
     if (source == NULL) return -1;
 
     PT_RasterMaterial material = {0};
@@ -103,7 +103,7 @@ static int pt_raster_material_index(
 }
 
 PT_RasterScene pt_raster_scene_create(const PT_Scene* scene, const PT_AssetLib* assets) {
-    assert(scene != NULL && assets != NULL);
+    PT_ASSERT(scene != NULL && assets != NULL);
     PT_RasterScene res = {0};
     res.objects = pt_list_create(0, NULL, (int)sizeof(PT_RasterObject));
     res.vertices = pt_list_create(0, NULL, (int)sizeof(PT_Vertex));
@@ -150,7 +150,7 @@ PT_RasterScene pt_raster_scene_create(const PT_Scene* scene, const PT_AssetLib* 
 }
 
 void pt_raster_scene_destroy(PT_RasterScene* self) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     for (int i = 0; i < self->textures.size; ++i) {
         PT_BakedTexture* texture = (PT_BakedTexture*)pt_list_get(&self->textures, i);
         pt_baked_texture_destroy(texture);

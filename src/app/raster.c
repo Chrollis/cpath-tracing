@@ -1,45 +1,58 @@
 #include "raster.h"
-#include <assert.h>
 #include <math.h>
 #include <memory.h>
 #include <rlgl.h>
 #include <stdlib.h>
 #include "mesh_frag.h"
 #include "mesh_vert.h"
+#include "pt_assert.h"
 #include "shadow_frag.h"
 #include "shadow_vert.h"
 #include "sky_frag.h"
 #include "sky_vert.h"
 
-static void raster_uniform_location_assert(const RasterUniformLocation* loc) {
-    assert(loc != NULL);
-    assert(loc->model_mat != -1 && loc->view_mat != -1 && loc->proj_mat != -1);
-    assert(loc->view_mode != -1 && loc->near_plane != -1 && loc->far_plane != -1);
-    assert(loc->camera_position != -1 && loc->light_count != -1);
-    assert(loc->light_kind != -1 && loc->light_pos_dir != -1);
-    assert(loc->light_color != -1 && loc->light_attenuation != -1);
-    assert(loc->ambient != -1 && loc->diffuse != -1 && loc->specular != -1);
-    assert(loc->shininess != -1 && loc->emission != -1);
-    assert(loc->color_texture != -1 && loc->has_color_texture != -1);
-    assert(loc->normal_texture != -1 && loc->has_normal_texture != -1);
-    assert(loc->emission_texture != -1 && loc->has_emission_texture != -1);
-    assert(loc->shadow_atlas != -1 && loc->shadow_tiles != -1);
-    assert(loc->shadow_matrices != -1 && loc->shadow_atlas_size != -1);
-    assert(loc->shadow_tile_size != -1 && loc->shadow_tile_columns != -1);
+static RasterUniformLocation raster_query_uniform_locations(unsigned int program) {
+    RasterUniformLocation locations = {0};
+
+#define X(field, name) locations.field = rlGetLocationUniform(program, name);
+    RASTER_UNIFORMS(X)
+#undef X
+
+    return locations;
 }
 
-static void raster_sky_uniform_location_assert(const RasterSkyUniformLocation* loc) {
-    assert(loc != NULL);
-    assert(loc->forward != -1 && loc->right != -1 && loc->up != -1);
-    assert(loc->tan_half_fov != -1 && loc->aspect != -1 && loc->projection_kind != -1);
+static void raster_uniform_location_assert(const RasterUniformLocation* locations) {
+    PT_ASSERT(locations != NULL);
+
+#define X(field, name) PT_ASSERT(locations->field != -1);
+    RASTER_UNIFORMS(X)
+#undef X
+}
+
+static RasterSkyUniformLocation raster_query_sky_uniform_locations(unsigned int program) {
+    RasterSkyUniformLocation locations = {0};
+
+#define X(field, name) locations.field = rlGetLocationUniform(program, name);
+    RASTER_SKY_UNIFORMS(X)
+#undef X
+
+    return locations;
+}
+
+static void raster_sky_uniform_location_assert(const RasterSkyUniformLocation* locations) {
+    PT_ASSERT(locations != NULL);
+
+#define X(field, name) PT_ASSERT(locations->field != -1);
+    RASTER_SKY_UNIFORMS(X)
+#undef X
 }
 
 static void raster_renderer_draw_shadow_atlas(RasterRenderer* self);
 
 static void raster_renderer_upload_lights(const RasterRenderer* self) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     int light_count = self->scene.lights.size;
-    assert(light_count >= 0 && light_count <= RASTER_MAX_LIGHTS);
+    PT_ASSERT(light_count >= 0 && light_count <= RASTER_MAX_LIGHTS);
 
     int kinds[RASTER_MAX_LIGHTS] = {0};
     float pos_dir[RASTER_MAX_LIGHTS * 3] = {0};
@@ -48,7 +61,7 @@ static void raster_renderer_upload_lights(const RasterRenderer* self) {
 
     for (int i = 0; i < light_count; ++i) {
         const PT_Light* light = (const PT_Light*)pt_list_get_const(&self->scene.lights, i);
-        assert(light != NULL);
+        PT_ASSERT(light != NULL);
 
         kinds[i] = (int)light->kind;
         color[i * 3 + 0] = (float)(light->color.r * light->strength);
@@ -70,7 +83,7 @@ static void raster_renderer_upload_lights(const RasterRenderer* self) {
                 pos_dir[i * 3 + 2] = (float)light->as.parallel.dir.z;
                 break;
             default:
-                assert(false);
+                PT_ASSERT(false);
         }
     }
 
@@ -82,12 +95,12 @@ static void raster_renderer_upload_lights(const RasterRenderer* self) {
 }
 
 static unsigned int raster_renderer_upload_texture(const PT_BakedTexture* image) {
-    assert(image != NULL && image->pixels != NULL);
-    assert(image->width > 0 && image->height > 0);
+    PT_ASSERT(image != NULL && image->pixels != NULL);
+    PT_ASSERT(image->width > 0 && image->height > 0);
 
     int format = RL_PIXELFORMAT_UNCOMPRESSED_R32G32B32A32;
     unsigned int id = rlLoadTexture(image->pixels, image->width, image->height, format, 1);
-    assert(id != 0);
+    PT_ASSERT(id != 0);
 
     int mipmaps = 1;
     rlGenTextureMipmaps(id, image->width, image->height, format, &mipmaps);
@@ -106,7 +119,7 @@ static Matrix raster_matrix_from_pt(const PT_Matrix4D* matrix) {
 }
 
 static void raster_shadow_include_point(PT_Vector3D point, bool* found, PT_Vector3D* mn, PT_Vector3D* mx) {
-    assert(found != NULL && mn != NULL && mx != NULL);
+    PT_ASSERT(found != NULL && mn != NULL && mx != NULL);
     if (!*found) {
         *mn = point;
         *mx = point;
@@ -122,7 +135,7 @@ static void raster_shadow_include_point(PT_Vector3D point, bool* found, PT_Vecto
 }
 
 static bool raster_shadow_scene_bounds(const PT_Scene* scene, PT_Vector3D* center, double* radius) {
-    assert(scene != NULL && center != NULL && radius != NULL);
+    PT_ASSERT(scene != NULL && center != NULL && radius != NULL);
 
     bool found = false;
     PT_Vector3D mn = {0}, mx = {0};
@@ -157,7 +170,7 @@ static bool raster_shadow_scene_bounds(const PT_Scene* scene, PT_Vector3D* cente
 }
 
 static bool raster_shadow_build_view_proj(const PT_Light* light, const PT_Scene* scene, PT_Matrix4D* view_proj) {
-    assert(light != NULL && scene != NULL && view_proj != NULL);
+    PT_ASSERT(light != NULL && scene != NULL && view_proj != NULL);
     if (light->kind != PT_LIGHT_PARALLEL) return false;
 
     PT_Vector3D center = {0};
@@ -199,8 +212,8 @@ static bool raster_shadow_build_view_proj(const PT_Light* light, const PT_Scene*
 }
 
 static void raster_shadow_atlas_init(RasterRenderer* self, const PT_Scene* scene) {
-    assert(self != NULL && scene != NULL);
-    assert(self->scene.lights.size <= RASTER_MAX_LIGHTS);
+    PT_ASSERT(self != NULL && scene != NULL);
+    PT_ASSERT(self->scene.lights.size <= RASTER_MAX_LIGHTS);
     self->shadow.shadow_count = 0;
     for (int i = 0; i < RASTER_MAX_LIGHTS; ++i) {
         self->shadow.light_tile[i] = -1;
@@ -209,7 +222,7 @@ static void raster_shadow_atlas_init(RasterRenderer* self, const PT_Scene* scene
 
     for (int i = 0; i < self->scene.lights.size; ++i) {
         const PT_Light* light = (const PT_Light*)pt_list_get_const(&self->scene.lights, i);
-        assert(light != NULL);
+        PT_ASSERT(light != NULL);
         if (light->kind != PT_LIGHT_PARALLEL) continue;
         PT_Matrix4D view_proj = {0};
         if (raster_shadow_build_view_proj(light, scene, &view_proj)) {
@@ -228,21 +241,21 @@ static void raster_shadow_atlas_init(RasterRenderer* self, const PT_Scene* scene
 
     self->shadow.target_texture_id =
         rlLoadTexture(NULL, self->shadow.width, self->shadow.height, RL_PIXELFORMAT_UNCOMPRESSED_R32, 1);
-    assert(self->shadow.target_texture_id != 0);
+    PT_ASSERT(self->shadow.target_texture_id != 0);
     rlTextureParameters(self->shadow.target_texture_id, RL_TEXTURE_MIN_FILTER, RL_TEXTURE_FILTER_NEAREST);
     rlTextureParameters(self->shadow.target_texture_id, RL_TEXTURE_MAG_FILTER, RL_TEXTURE_FILTER_NEAREST);
     rlTextureParameters(self->shadow.target_texture_id, RL_TEXTURE_WRAP_S, RL_TEXTURE_WRAP_CLAMP);
     rlTextureParameters(self->shadow.target_texture_id, RL_TEXTURE_WRAP_T, RL_TEXTURE_WRAP_CLAMP);
 
     unsigned int depth_target = rlLoadTextureDepth(self->shadow.width, self->shadow.height, true);
-    assert(depth_target != 0);
+    PT_ASSERT(depth_target != 0);
 
     self->shadow.fbo_id = rlLoadFramebuffer();
-    assert(self->shadow.fbo_id != 0);
+    PT_ASSERT(self->shadow.fbo_id != 0);
     rlFramebufferAttach(
         self->shadow.fbo_id, self->shadow.target_texture_id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
     rlFramebufferAttach(self->shadow.fbo_id, depth_target, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_RENDERBUFFER, 0);
-    assert(rlFramebufferComplete(self->shadow.fbo_id));
+    PT_ASSERT(rlFramebufferComplete(self->shadow.fbo_id));
 }
 
 typedef struct RasterGpuVertex {
@@ -254,76 +267,38 @@ typedef struct RasterGpuVertex {
 } RasterGpuVertex;
 
 RasterRenderer raster_renderer_create(const PT_Scene* scene, const PT_AssetLib* assets) {
-    assert(scene != NULL && assets != NULL);
+    PT_ASSERT(scene != NULL && assets != NULL);
     RasterRenderer res = {0};
     res.view_mode = RASTER_VIEW_NORMAL;
 
     res.scene = pt_raster_scene_create(scene, assets);
-    assert(res.scene.lights.size <= RASTER_MAX_LIGHTS);
+    PT_ASSERT(res.scene.lights.size <= RASTER_MAX_LIGHTS);
     int v_size = res.scene.vertices.size;
-    assert(v_size < UINT16_MAX);
+    PT_ASSERT(v_size < UINT16_MAX);
     int i_size = res.scene.indices.size;
 
     res.shader_program = rlLoadShaderProgram(mesh_vert, mesh_frag);
-    assert(res.shader_program != 0);
+    PT_ASSERT(res.shader_program != 0);
 
-    res.locations.view_mat = rlGetLocationUniform(res.shader_program, "uViewMat");
-    res.locations.model_mat = rlGetLocationUniform(res.shader_program, "uModelMat");
-    res.locations.proj_mat = rlGetLocationUniform(res.shader_program, "uProjMat");
-
-    res.locations.view_mode = rlGetLocationUniform(res.shader_program, "uViewMode");
-    res.locations.near_plane = rlGetLocationUniform(res.shader_program, "uNearPlane");
-    res.locations.far_plane = rlGetLocationUniform(res.shader_program, "uFarPlane");
-
-    res.locations.camera_position = rlGetLocationUniform(res.shader_program, "uCameraPosition");
-    res.locations.light_count = rlGetLocationUniform(res.shader_program, "uLightCount");
-    res.locations.light_kind = rlGetLocationUniform(res.shader_program, "uLightKind[0]");
-    res.locations.light_pos_dir = rlGetLocationUniform(res.shader_program, "uLightPosDir[0]");
-    res.locations.light_color = rlGetLocationUniform(res.shader_program, "uLightColor[0]");
-    res.locations.light_attenuation = rlGetLocationUniform(res.shader_program, "uLightAttenuation[0]");
-
-    res.locations.ambient = rlGetLocationUniform(res.shader_program, "uAmbient");
-    res.locations.diffuse = rlGetLocationUniform(res.shader_program, "uDiffuse");
-    res.locations.specular = rlGetLocationUniform(res.shader_program, "uSpecular");
-    res.locations.shininess = rlGetLocationUniform(res.shader_program, "uShininess");
-    res.locations.emission = rlGetLocationUniform(res.shader_program, "uEmission");
-
-    res.locations.color_texture = rlGetLocationUniform(res.shader_program, "uColorTexture");
-    res.locations.has_color_texture = rlGetLocationUniform(res.shader_program, "uHasColorTexture");
-    res.locations.normal_texture = rlGetLocationUniform(res.shader_program, "uNormalTexture");
-    res.locations.has_normal_texture = rlGetLocationUniform(res.shader_program, "uHasNormalTexture");
-    res.locations.emission_texture = rlGetLocationUniform(res.shader_program, "uEmissionTexture");
-    res.locations.has_emission_texture = rlGetLocationUniform(res.shader_program, "uHasEmissionTexture");
-    res.locations.shadow_atlas = rlGetLocationUniform(res.shader_program, "uShadowAtlas");
-    res.locations.shadow_tiles = rlGetLocationUniform(res.shader_program, "uShadowTile[0]");
-    res.locations.shadow_matrices = rlGetLocationUniform(res.shader_program, "uShadowMatrices[0]");
-    res.locations.shadow_atlas_size = rlGetLocationUniform(res.shader_program, "uShadowAtlasSize");
-    res.locations.shadow_tile_size = rlGetLocationUniform(res.shader_program, "uShadowTileSize");
-    res.locations.shadow_tile_columns = rlGetLocationUniform(res.shader_program, "uShadowTileColumns");
-
+    res.locations = raster_query_uniform_locations(res.shader_program);
     raster_uniform_location_assert(&res.locations);
 
     res.sky_shader_program = rlLoadShaderProgram(sky_vert, sky_frag);
-    assert(res.sky_shader_program != 0);
-    res.sky_locations.forward = rlGetLocationUniform(res.sky_shader_program, "uCameraForward");
-    res.sky_locations.right = rlGetLocationUniform(res.sky_shader_program, "uCameraRight");
-    res.sky_locations.up = rlGetLocationUniform(res.sky_shader_program, "uCameraUp");
-    res.sky_locations.tan_half_fov = rlGetLocationUniform(res.sky_shader_program, "uTanHalfFov");
-    res.sky_locations.aspect = rlGetLocationUniform(res.sky_shader_program, "uAspect");
-    res.sky_locations.projection_kind = rlGetLocationUniform(res.sky_shader_program, "uProjectionKind");
+    PT_ASSERT(res.sky_shader_program != 0);
+    res.sky_locations = raster_query_sky_uniform_locations(res.sky_shader_program);
     raster_sky_uniform_location_assert(&res.sky_locations);
     res.sky_vao_id = rlLoadVertexArray();
-    assert(res.sky_vao_id != 0);
+    PT_ASSERT(res.sky_vao_id != 0);
 
     res.shadow_shader_program = rlLoadShaderProgram(shadow_vert, shadow_frag);
-    assert(res.shadow_shader_program != 0);
+    PT_ASSERT(res.shadow_shader_program != 0);
     res.shadow_light_view_proj_location = rlGetLocationUniform(res.shadow_shader_program, "uLightViewProj");
-    assert(res.shadow_light_view_proj_location != -1);
+    PT_ASSERT(res.shadow_light_view_proj_location != -1);
     raster_shadow_atlas_init(&res, scene);
 
     int vertices_size = v_size * sizeof(RasterGpuVertex);
     RasterGpuVertex* vertices = (RasterGpuVertex*)malloc(vertices_size);
-    assert(vertices != NULL);
+    PT_ASSERT(vertices != NULL);
     for (int i = 0; i < v_size; ++i) {
         const PT_Vertex* v = (const PT_Vertex*)pt_list_get_const(&res.scene.vertices, i);
         RasterGpuVertex rv = {
@@ -337,10 +312,10 @@ RasterRenderer raster_renderer_create(const PT_Scene* scene, const PT_AssetLib* 
 
     int indices_size = i_size * sizeof(unsigned short);
     unsigned short* indices = (unsigned short*)malloc(indices_size);
-    assert(indices != NULL);
+    PT_ASSERT(indices != NULL);
     for (int i = 0; i < i_size; ++i) {
         int source_index = *(const int*)pt_list_get_const(&res.scene.indices, i);
-        assert(source_index >= 0 && source_index <= UINT16_MAX);
+        PT_ASSERT(source_index >= 0 && source_index <= UINT16_MAX);
         indices[i] = (unsigned short)source_index;
     }
 
@@ -369,10 +344,10 @@ RasterRenderer raster_renderer_create(const PT_Scene* scene, const PT_AssetLib* 
     int texture_cnt = res.scene.textures.size;
     if (texture_cnt > 0) {
         res.texture_ids = (unsigned int*)malloc(texture_cnt * sizeof(unsigned int));
-        assert(res.texture_ids != NULL);
+        PT_ASSERT(res.texture_ids != NULL);
         for (int i = 0; i < texture_cnt; ++i) {
             const PT_BakedTexture* tex = (const PT_BakedTexture*)pt_list_get_const(&res.scene.textures, i);
-            assert(tex != NULL);
+            PT_ASSERT(tex != NULL);
             res.texture_ids[i] = raster_renderer_upload_texture(tex);
         }
     }
@@ -411,7 +386,7 @@ RasterRenderer raster_renderer_create(const PT_Scene* scene, const PT_AssetLib* 
 }
 
 static void raster_renderer_draw_shadow_atlas(RasterRenderer* self) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     if (self->shadow.shadow_count == 0) return;
 
     rlDrawRenderBatchActive();
@@ -453,7 +428,7 @@ static void raster_renderer_draw_shadow_atlas(RasterRenderer* self) {
 }
 
 static void raster_renderer_draw_sky(RasterRenderer* self, const PT_Camera* cam) {
-    assert(self != NULL && cam != NULL);
+    PT_ASSERT(self != NULL && cam != NULL);
     rlDrawRenderBatchActive();
     rlDisableColorBlend();
     rlDisableDepthTest();
@@ -483,7 +458,7 @@ static void raster_renderer_draw_sky(RasterRenderer* self, const PT_Camera* cam)
 }
 
 void raster_renderer_draw(RasterRenderer* self, const PT_Camera* cam) {
-    assert(self != NULL && cam != NULL);
+    PT_ASSERT(self != NULL && cam != NULL);
     raster_renderer_draw_sky(self, cam);
 
     rlDrawRenderBatchActive();
@@ -520,10 +495,10 @@ void raster_renderer_draw(RasterRenderer* self, const PT_Camera* cam) {
     int obj_size = self->scene.objects.size;
     for (int i = 0; i < obj_size; ++i) {
         const PT_RasterObject* obj = (const PT_RasterObject*)pt_list_get_const(&self->scene.objects, i);
-        assert(obj != NULL);
+        PT_ASSERT(obj != NULL);
         const PT_RasterMaterial* mat =
             (const PT_RasterMaterial*)pt_list_get_const(&self->scene.materials, obj->material_index);
-        assert(mat != NULL);
+        PT_ASSERT(mat != NULL);
 
         float ambient[3] = {(float)mat->ambient.r, (float)mat->ambient.g, (float)mat->ambient.b};
         float diffuse[3] = {(float)mat->diffuse.r, (float)mat->diffuse.g, (float)mat->diffuse.b};
@@ -544,15 +519,15 @@ void raster_renderer_draw(RasterRenderer* self, const PT_Camera* cam) {
         unsigned int normal_texture_id = rlGetTextureIdDefault();
         unsigned int emission_texture_id = rlGetTextureIdDefault();
         if (has_color_texture) {
-            assert(mat->color_texture < self->scene.textures.size);
+            PT_ASSERT(mat->color_texture < self->scene.textures.size);
             color_texture_id = self->texture_ids[mat->color_texture];
         }
         if (has_normal_texture) {
-            assert(mat->normal_texture < self->scene.textures.size);
+            PT_ASSERT(mat->normal_texture < self->scene.textures.size);
             normal_texture_id = self->texture_ids[mat->normal_texture];
         }
         if (has_emission_texture) {
-            assert(mat->emission_texture < self->scene.textures.size);
+            PT_ASSERT(mat->emission_texture < self->scene.textures.size);
             emission_texture_id = self->texture_ids[mat->emission_texture];
         }
 
@@ -583,7 +558,7 @@ void raster_renderer_draw(RasterRenderer* self, const PT_Camera* cam) {
 }
 
 void raster_renderer_destroy(RasterRenderer* self) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     int texture_cnt = self->scene.textures.size;
     for (int i = 0; i < texture_cnt; ++i) {
         rlUnloadTexture(self->texture_ids[i]);

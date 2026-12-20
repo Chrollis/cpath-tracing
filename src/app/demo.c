@@ -1,5 +1,5 @@
 #include "demo.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 
 PT_AssetLib DEMO_ASSETS;
@@ -39,7 +39,7 @@ static DemoNormalParams demo_normal_params;
 static DemoImrtParams demo_imrt_params;
 
 static PT_Color demo_random_color(PT_XorRng* rng, double mn, double mx) {
-    assert(rng != NULL && mn <= mx);
+    PT_ASSERT(rng != NULL && mn <= mx);
     return (PT_Color){
         pt_xor_rng_rand_range(rng, mn, mx),
         pt_xor_rng_rand_range(rng, mn, mx),
@@ -48,12 +48,12 @@ static PT_Color demo_random_color(PT_XorRng* rng, double mn, double mx) {
 }
 
 static int demo_random_int(PT_XorRng* rng, int mn, int mx) {
-    assert(rng != NULL && mn <= mx);
+    PT_ASSERT(rng != NULL && mn <= mx);
     return mn + (int)floor(pt_xor_rng_rand(rng) * (double)(mx - mn + 1));
 }
 
 static PT_ColorSample demo_checker_sample(const void* params, double u, double v) {
-    assert(params != NULL);
+    PT_ASSERT(params != NULL);
     const DemoCheckerParams* p = (const DemoCheckerParams*)params;
     int iu = (int)floor(u * p->frequency + p->offset_u);
     int iv = (int)floor(v * p->frequency + p->offset_v);
@@ -62,7 +62,7 @@ static PT_ColorSample demo_checker_sample(const void* params, double u, double v
 }
 
 static PT_ColorSample demo_stripe_sample(const void* params, double u, double v) {
-    assert(params != NULL);
+    PT_ASSERT(params != NULL);
     const DemoStripeParams* p = (const DemoStripeParams*)params;
     double phase = (u * p->frequency_u + v * p->frequency_v + p->offset) * 2.0 * PT_PI;
     double t = pt_clamp(0.5 + 0.5 * sin(phase), 0.0, 1.0);
@@ -70,7 +70,7 @@ static PT_ColorSample demo_stripe_sample(const void* params, double u, double v)
 }
 
 static PT_ColorSample demo_normal_sample(const void* params, double u, double v) {
-    assert(params != NULL);
+    PT_ASSERT(params != NULL);
     const DemoNormalParams* p = (const DemoNormalParams*)params;
     double nx = sin((u * p->frequency + p->phase_u) * 2.0 * PT_PI) * p->amplitude;
     double ny = cos((v * p->frequency + p->phase_v) * 2.0 * PT_PI) * p->amplitude;
@@ -85,7 +85,7 @@ static PT_ColorSample demo_normal_sample(const void* params, double u, double v)
 }
 
 static PT_ColorSample demo_imrt_sample(const void* params, double u, double v) {
-    assert(params != NULL);
+    PT_ASSERT(params != NULL);
     const DemoImrtParams* p = (const DemoImrtParams*)params;
     double phase = (u * p->frequency_u + v * p->frequency_v + p->phase) * 2.0 * PT_PI;
     double wave = 0.5 + 0.5 * sin(phase);
@@ -116,7 +116,7 @@ static PT_Texture demo_custom_texture(PT_ColorSample (*sample)(const void*, doub
 
 static PT_ObjectId demo_add_texture(const PT_Texture* texture) {
     PT_ObjectId id = pt_asset_lib_add_texture(&DEMO_ASSETS, texture);
-    assert(id != PT_OBJECT_ID_INVALID);
+    PT_ASSERT(id != PT_OBJECT_ID_INVALID);
     return id;
 }
 
@@ -125,7 +125,7 @@ static PT_ObjectId demo_add_color_texture(const PT_Texture* texture) {
     color_texture.data = *texture;
     color_texture.color_space = PT_COLOR_SPACE_LINEAR;
     PT_ObjectId id = pt_asset_lib_add_color_texture(&DEMO_ASSETS, &color_texture);
-    assert(id != PT_OBJECT_ID_INVALID);
+    PT_ASSERT(id != PT_OBJECT_ID_INVALID);
     return id;
 }
 
@@ -134,19 +134,19 @@ static PT_ObjectId demo_add_normal_texture(const PT_Texture* texture, double str
     normal_texture.data = *texture;
     normal_texture.strength = strength;
     PT_ObjectId id = pt_asset_lib_add_normal_texture(&DEMO_ASSETS, &normal_texture);
-    assert(id != PT_OBJECT_ID_INVALID);
+    PT_ASSERT(id != PT_OBJECT_ID_INVALID);
     return id;
 }
 
 static PT_ObjectId demo_add_material(const PT_PBRMaterial* material) {
     PT_ObjectId id = pt_asset_lib_add_material(&DEMO_ASSETS, material);
-    assert(id != PT_OBJECT_ID_INVALID);
+    PT_ASSERT(id != PT_OBJECT_ID_INVALID);
     return id;
 }
 
 static PT_ObjectId demo_add_shape(const PT_Shape* shape) {
     PT_ObjectId id = pt_scene_add_shape(&DEMO_SCENE, shape);
-    assert(id != PT_OBJECT_ID_INVALID);
+    PT_ASSERT(id != PT_OBJECT_ID_INVALID);
     return id;
 }
 
@@ -163,7 +163,7 @@ static bool demo_sphere_overlaps_existing(PT_Vector3D center, double radius) {
 
 static void demo_add_sphere(PT_Vector3D center, double radius, PT_ObjectId material_id, bool solid) {
     bool overlaps = demo_sphere_overlaps_existing(center, radius);
-    assert(!overlaps);
+    PT_ASSERT(!overlaps);
     (void)overlaps;
     PT_Shape shape = pt_shape_sphere_create(pt_sphere_create(center, radius), material_id);
     if (solid) shape.flags |= PT_SHAPE_FLAG_SOLID;
@@ -307,12 +307,12 @@ void demo_create_programmatic_assets_and_scene_randomly(uint32_t seed) {
 
     PT_Light sun = pt_light_parallel_create(
         (PT_Color){1.0, 0.94, 0.85}, pt_xor_rng_rand_range(&rng, 1.5, 2.5), (PT_Vector3D){-0.4, -1.0, -0.3});
-    assert(pt_scene_add_light(&DEMO_SCENE, &sun) != PT_OBJECT_ID_INVALID);
+    PT_ASSERT(pt_scene_add_light(&DEMO_SCENE, &sun) != PT_OBJECT_ID_INVALID);
 
     PT_Light fill = pt_light_point_create(
         (PT_Color){0.55, 0.70, 1.0}, pt_xor_rng_rand_range(&rng, 3.0, 6.0), (PT_Vector3D){2.8, 2.8, 2.2},
         (PT_Vector3D){1.0, 0.05, 0.02});
-    assert(pt_scene_add_light(&DEMO_SCENE, &fill) != PT_OBJECT_ID_INVALID);
+    PT_ASSERT(pt_scene_add_light(&DEMO_SCENE, &fill) != PT_OBJECT_ID_INVALID);
 
     pt_scene_rebuild(&DEMO_SCENE);
 

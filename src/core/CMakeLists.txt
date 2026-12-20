@@ -1,6 +1,7 @@
 find_package(OpenMP REQUIRED)
 
 set(CORE_SOURCES
+    pt_assert.c
     pt_assets.c
     pt_bvh.c
     pt_camera.c

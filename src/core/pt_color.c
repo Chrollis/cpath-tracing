@@ -1,5 +1,5 @@
 #include "pt_color.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 #include <string.h>
 #include "pt_maths.h"
@@ -28,7 +28,7 @@ bool pt_color_eq(PT_Color a, PT_Color b) {
 }
 
 PT_Color pt_color_lerp(PT_Color a, PT_Color b, double t) {
-    assert(t >= 0.0 && t <= 1.0);
+    PT_ASSERT(t >= 0.0 && t <= 1.0);
     double cr = a.r + (b.r - a.r) * t;
     double cg = a.g + (b.g - a.g) * t;
     double cb = a.b + (b.b - a.b) * t;

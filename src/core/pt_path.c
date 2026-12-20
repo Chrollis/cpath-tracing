@@ -1,5 +1,5 @@
 #include "pt_path.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 #include "pt_assets.h"
 #include "pt_geometry.h"
@@ -20,6 +20,57 @@ static PT_Color pt_path_clamp_direct(PT_Color color) {
     return pt_color_mul(color, PT_PATH_DIRECT_CLAMP / peak);
 }
 
+typedef struct PT_MediumBoundaryEvent {
+    bool is_front;
+    PT_MediumEntry entry;
+} PT_MediumBoundaryEvent;
+
+void pt_path_init_medium(const PT_Scene* scene, const PT_AssetLib* assets, PT_Ray ray, PT_MediumStack* medium) {
+    PT_ASSERT(scene != NULL && assets != NULL && medium != NULL);
+
+    pt_medium_stack_clear(medium);
+    PT_List events = pt_list_create(0, NULL, (int)sizeof(PT_MediumBoundaryEvent));
+    PT_Ray probe = ray;
+    int hit_count = 0;
+    while (true) {
+        PT_HitRecord rec = {0};
+        if (!pt_scene_intersect(scene, probe, PT_EPS, INFINITY, &rec)) break;
+
+        PT_ASSERT(hit_count < PT_SCENE_SHAPE_SLOT_MAX_SIZE * 2);
+        hit_count += 1;
+
+        if (rec.flags & PT_HIT_FLAG_SOLID) {
+            const PT_PBRMaterial* mat = pt_asset_lib_get_material(assets, rec.pbr_material_id);
+            PT_ASSERT(mat != NULL);
+            const PT_Texture* at_tex = pt_asset_lib_get_texture(assets, mat->at_texture_id);
+            const PT_Texture* imrt_tex = pt_asset_lib_get_texture(assets, mat->imrt_texture_id);
+            PT_PBRProperties props = pt_pbr_sample_properties(mat, &rec, at_tex, imrt_tex);
+            PT_MediumBoundaryEvent event = {
+                .is_front = (rec.flags & PT_HIT_FLAG_FRONT_FACE) != 0u,
+                .entry = {
+                    rec.object_id,
+                    props.ior,
+                    pt_medium_absorption_from_base_color(mat->base_color),
+                },
+            };
+            pt_list_push_back(&events, &event);
+        }
+        probe.ori = pt_ray_at(probe, rec.t + PT_RAY_OFFSET);
+    }
+
+    pt_list_reverse(&events, 0, events.size);
+    for (int i = 0; i < events.size; ++i) {
+        const PT_MediumBoundaryEvent* event =
+            (const PT_MediumBoundaryEvent*)pt_list_get_const(&events, i);
+        if (event->is_front) {
+            pt_medium_stack_pop_matching(medium, event->entry.object_id);
+        } else {
+            pt_medium_stack_push(medium, event->entry);
+        }
+    }
+    pt_list_destroy(&events);
+}
+
 PT_Color pt_path_trace_ray(
     const PT_Scene* scene,
     const PT_AssetLib* assets,
@@ -29,8 +80,8 @@ PT_Color pt_path_trace_ray(
     int min_depth,
     int max_depth,
     bool enable_shadows) {
-    assert(scene != NULL && assets != NULL && rng != NULL);
-    assert(medium != NULL && min_depth >= 0 && min_depth <= max_depth);
+    PT_ASSERT(scene != NULL && assets != NULL && rng != NULL);
+    PT_ASSERT(medium != NULL && min_depth >= 0 && min_depth <= max_depth);
 
     PT_Color throughput = PT_COLOR_WHITE;
     PT_Color radiance = PT_COLOR_BLACK;
@@ -49,12 +100,12 @@ PT_Color pt_path_trace_ray(
         PT_Vector3D view_dir = pt_vector3d_mul(curr_ray.dir, -1.0);
         PT_Color direct = PT_COLOR_BLACK;
         const PT_PBRMaterial* mat = pt_asset_lib_get_material(assets, rec.pbr_material_id);
-        assert(mat != NULL);
-        const PT_ColorTexture *color_tex = pt_asset_lib_get_color_texture(assets, mat->color_texture_id),
-                              *emission_tex = pt_asset_lib_get_color_texture(assets, mat->emission_texture_id);
+        PT_ASSERT(mat != NULL);
+        const PT_ColorTexture* color_tex = pt_asset_lib_get_color_texture(assets, mat->color_texture_id);
+        const PT_ColorTexture* emission_tex = pt_asset_lib_get_color_texture(assets, mat->emission_texture_id);
         const PT_NormalTexture* normal_tex = pt_asset_lib_get_normal_texture(assets, mat->normal_texture_id);
-        const PT_Texture *at_tex = pt_asset_lib_get_texture(assets, mat->at_texture_id),
-                         *imrt_tex = pt_asset_lib_get_texture(assets, mat->imrt_texture_id);
+        const PT_Texture* at_tex = pt_asset_lib_get_texture(assets, mat->at_texture_id);
+        const PT_Texture* imrt_tex = pt_asset_lib_get_texture(assets, mat->imrt_texture_id);
 
         PT_ColorSample color = pt_pbr_sample_color(mat, &rec, color_tex);
         PT_TBN tbn = pt_pbr_sample_tbn(mat, &rec, normal_tex);
@@ -71,7 +122,7 @@ PT_Color pt_path_trace_ray(
         bool is_front = rec.flags & PT_HIT_FLAG_FRONT_FACE;
         if (is_solid) {
             if (!is_front) {
-                assert(curr_med.object_id == rec.object_id);
+                PT_ASSERT(curr_med.object_id == rec.object_id);
                 ior_t = pt_medium_stack_below_top(medium).ior;
             }
         }
@@ -121,7 +172,7 @@ PT_Color pt_path_trace_ray(
                 }
                 break;
             default:
-                assert(false);
+                PT_ASSERT(false);
         }
 
         throughput = pt_color_cw_mul(throughput, pt_color_mul(res.attenuation, 1.0 / survival_prob));

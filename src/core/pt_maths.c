@@ -1,5 +1,5 @@
 #include "pt_maths.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 #include <memory.h>
 #include <stddef.h>
@@ -20,7 +20,7 @@ PT_Vector2D pt_vector2d_mul(PT_Vector2D v, double scalar) {
 }
 
 PT_Vector2D pt_vector2d_div(PT_Vector2D v, double scalar) {
-    assert(fabs(scalar) > PT_EPS);
+    PT_ASSERT(fabs(scalar) > PT_EPS);
     return pt_vector2d_mul(v, 1.0 / scalar);
 }
 
@@ -57,7 +57,7 @@ PT_Vector3D pt_vector3d_mul(PT_Vector3D v, double scalar) {
 }
 
 PT_Vector3D pt_vector3d_div(PT_Vector3D v, double scalar) {
-    assert(fabs(scalar) > PT_EPS);
+    PT_ASSERT(fabs(scalar) > PT_EPS);
     return pt_vector3d_mul(v, 1.0 / scalar);
 }
 
@@ -86,7 +86,7 @@ bool pt_vector3d_eq(PT_Vector3D a, PT_Vector3D b) {
 }
 
 PT_Vector3D pt_vector3d_from_homogeneous(PT_Vector4D homogeneous) {
-    assert(fabs(homogeneous.w) > PT_EPS);
+    PT_ASSERT(fabs(homogeneous.w) > PT_EPS);
     double inverse_w = 1.0 / homogeneous.w;
     return (PT_Vector3D){
         homogeneous.x * inverse_w,
@@ -123,7 +123,7 @@ PT_Vector4D pt_vector4d_mul(PT_Vector4D v, double scalar) {
 }
 
 PT_Vector4D pt_vector4d_div(PT_Vector4D v, double scalar) {
-    assert(fabs(scalar) > PT_EPS);
+    PT_ASSERT(fabs(scalar) > PT_EPS);
     return pt_vector4d_mul(v, 1.0 / scalar);
 }
 
@@ -188,13 +188,13 @@ PT_Matrix4D pt_matrix4d_from_array(const double data[16]) {
 }
 
 double pt_matrix4d_get(const PT_Matrix4D* matrix, int row, int col) {
-    assert(matrix != NULL);
-    assert(row >= 0 && row < 4 && col >= 0 && col < 4);
+    PT_ASSERT(matrix != NULL);
+    PT_ASSERT(row >= 0 && row < 4 && col >= 0 && col < 4);
     return matrix->data[row * 4 + col];
 }
 
 PT_Matrix4D pt_matrix4d_add(const PT_Matrix4D* a, const PT_Matrix4D* b) {
-    assert(a != NULL && b != NULL);
+    PT_ASSERT(a != NULL && b != NULL);
     PT_Matrix4D result;
     for (int i = 0; i < 16; ++i) {
         result.data[i] = a->data[i] + b->data[i];
@@ -203,7 +203,7 @@ PT_Matrix4D pt_matrix4d_add(const PT_Matrix4D* a, const PT_Matrix4D* b) {
 }
 
 PT_Matrix4D pt_matrix4d_sub(const PT_Matrix4D* a, const PT_Matrix4D* b) {
-    assert(a != NULL && b != NULL);
+    PT_ASSERT(a != NULL && b != NULL);
     PT_Matrix4D result;
     for (int i = 0; i < 16; ++i) {
         result.data[i] = a->data[i] - b->data[i];
@@ -212,7 +212,7 @@ PT_Matrix4D pt_matrix4d_sub(const PT_Matrix4D* a, const PT_Matrix4D* b) {
 }
 
 PT_Matrix4D pt_matrix4d_mul(const PT_Matrix4D* matrix, double scalar) {
-    assert(matrix != NULL);
+    PT_ASSERT(matrix != NULL);
     PT_Matrix4D result;
     for (int i = 0; i < 16; ++i) {
         result.data[i] = matrix->data[i] * scalar;
@@ -221,13 +221,13 @@ PT_Matrix4D pt_matrix4d_mul(const PT_Matrix4D* matrix, double scalar) {
 }
 
 PT_Matrix4D pt_matrix4d_div(const PT_Matrix4D* matrix, double scalar) {
-    assert(matrix != NULL);
-    assert(fabs(scalar) > PT_EPS);
+    PT_ASSERT(matrix != NULL);
+    PT_ASSERT(fabs(scalar) > PT_EPS);
     return pt_matrix4d_mul(matrix, 1.0 / scalar);
 }
 
 PT_Matrix4D pt_matrix4d_transform_mat(const PT_Matrix4D* a, const PT_Matrix4D* b) {
-    assert(a != NULL && b != NULL);
+    PT_ASSERT(a != NULL && b != NULL);
     PT_Matrix4D result;
     for (int i = 0; i < 4; ++i) {
         for (int j = 0; j < 4; ++j) {
@@ -239,7 +239,7 @@ PT_Matrix4D pt_matrix4d_transform_mat(const PT_Matrix4D* a, const PT_Matrix4D* b
 }
 
 PT_Vector4D pt_matrix4d_transform_vec(const PT_Matrix4D* matrix, PT_Vector4D vector) {
-    assert(matrix != NULL);
+    PT_ASSERT(matrix != NULL);
     return (PT_Vector4D){
         matrix->data[0] * vector.x + matrix->data[1] * vector.y + matrix->data[2] * vector.z +
             matrix->data[3] * vector.w,
@@ -253,7 +253,7 @@ PT_Vector4D pt_matrix4d_transform_vec(const PT_Matrix4D* matrix, PT_Vector4D vec
 }
 
 bool pt_matrix4d_eq(const PT_Matrix4D* a, const PT_Matrix4D* b) {
-    assert(a != NULL && b != NULL);
+    PT_ASSERT(a != NULL && b != NULL);
     for (int i = 0; i < 16; ++i) {
         if (fabs(a->data[i] - b->data[i]) > PT_EPS) {
             return false;
@@ -263,7 +263,7 @@ bool pt_matrix4d_eq(const PT_Matrix4D* a, const PT_Matrix4D* b) {
 }
 
 PT_Matrix4D pt_matrix4d_transpose(const PT_Matrix4D* matrix) {
-    assert(matrix != NULL);
+    PT_ASSERT(matrix != NULL);
     PT_Matrix4D ans = pt_matrix4d_from_array(matrix->data);
     for (int i = 0; i < 4; ++i) {
         for (int j = i + 1; j < 4; ++j) {
@@ -284,7 +284,7 @@ PT_Vector3D pt_reflect_view(PT_Vector3D view_dir, PT_Vector3D normal) {
 }
 
 bool pt_refract(PT_Vector3D vector, PT_Vector3D normal, double eta, PT_Vector3D* refracted) {
-    assert(refracted != NULL);
+    PT_ASSERT(refracted != NULL);
     double dt = pt_vector3d_dot(vector, normal);
     double discriminant = 1.0 - eta * eta * (1.0 - dt * dt);
     if (discriminant <= PT_EPS) {

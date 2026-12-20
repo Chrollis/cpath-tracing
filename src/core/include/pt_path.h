@@ -11,6 +11,9 @@
 
 PT_Color pt_environment_sample(PT_Vector3D dir);
 
+void pt_path_init_medium(
+    const PT_Scene* scene, const PT_AssetLib* assets, PT_Ray ray, PT_MediumStack* medium);
+
 PT_Color pt_path_trace_ray(
     const PT_Scene* scene,
     const PT_AssetLib* assets,

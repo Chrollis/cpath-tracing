@@ -19,6 +19,7 @@ PT_List pt_list_copy(const PT_List* self);
 
 void pt_list_resize(PT_List* self, int n, const void* val);
 void pt_list_reserve(PT_List* self, int n);
+void pt_list_reverse(PT_List* self, int begin, int end);  // [begin, end)
 
 void* pt_list_front(PT_List* self);
 void* pt_list_back(PT_List* self);

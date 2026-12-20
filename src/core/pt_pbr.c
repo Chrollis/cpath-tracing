@@ -1,10 +1,10 @@
 #include "pt_pbr.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 
 PT_ColorSample pt_pbr_sample_color(
     const PT_PBRMaterial* material, const PT_HitRecord* hit, const PT_ColorTexture* color_texture) {
-    assert(material != NULL && hit != NULL);
+    PT_ASSERT(material != NULL && hit != NULL);
     PT_ColorSample raw = {material->base_color, material->opacity};
     if (color_texture != NULL) {
         PT_ColorSample tex = pt_color_texture_sample(color_texture, hit->u, hit->v);
@@ -16,7 +16,7 @@ PT_ColorSample pt_pbr_sample_color(
 
 PT_Vector3D pt_pbr_sample_normal(
     const PT_PBRMaterial* material, const PT_HitRecord* hit, const PT_NormalTexture* normal_texture) {
-    assert(material != NULL && hit != NULL);
+    PT_ASSERT(material != NULL && hit != NULL);
     if (normal_texture != NULL) {
         PT_Vector3D tangent_normal =
             pt_normal_texture_sample(normal_texture, hit->u, hit->v);
@@ -28,7 +28,7 @@ PT_Vector3D pt_pbr_sample_normal(
 
 static void pt_pbr_build_tbn(
     const PT_HitRecord* hit, PT_Vector3D normal, PT_Vector3D* tangent, PT_Vector3D* bitangent) {
-    assert(hit != NULL && tangent != NULL && bitangent != NULL);
+    PT_ASSERT(hit != NULL && tangent != NULL && bitangent != NULL);
     double handedness =
         pt_vector3d_dot(hit->tbn.bitangent, pt_vector3d_cross(hit->tbn.normal, hit->tbn.tangent)) < 0.0 ? -1.0 : 1.0;
 
@@ -48,7 +48,7 @@ static void pt_pbr_build_tbn(
 
 PT_TBN pt_pbr_sample_tbn(
     const PT_PBRMaterial* material, const PT_HitRecord* hit, const PT_NormalTexture* normal_texture) {
-    assert(material != NULL && hit != NULL);
+    PT_ASSERT(material != NULL && hit != NULL);
     PT_TBN tbn = hit->tbn;
     if (normal_texture == NULL) return tbn;
 
@@ -59,7 +59,7 @@ PT_TBN pt_pbr_sample_tbn(
 
 PT_Color pt_pbr_sample_emission(
     const PT_PBRMaterial* material, const PT_HitRecord* hit, const PT_ColorTexture* emission_texture) {
-    assert(material != NULL && hit != NULL);
+    PT_ASSERT(material != NULL && hit != NULL);
     if (emission_texture == NULL) {
         return pt_color_mul(material->emission_color, material->emission_strength);
     }
@@ -75,7 +75,7 @@ PT_PBRProperties pt_pbr_sample_properties(
     const PT_HitRecord* hit,
     const PT_Texture* at_texture,
     const PT_Texture* imrt_texture) {
-    assert(material != NULL && hit != NULL);
+    PT_ASSERT(material != NULL && hit != NULL);
     PT_PBRProperties raw = material->properties;
     if (at_texture != NULL) {
         PT_ColorSample tex = pt_texture_sample(at_texture, hit->u, hit->v);
@@ -109,7 +109,7 @@ PT_PBRShadingData pt_pbr_prepare(
 }
 
 double pt_pbr_ggx_distribution(double ndoth, double alpha2) {
-    assert(alpha2 > 0.0);
+    PT_ASSERT(alpha2 > 0.0);
     ndoth = pt_clamp(ndoth, 0.0, 1.0);
 
     double nh2 = ndoth * ndoth;
@@ -118,7 +118,7 @@ double pt_pbr_ggx_distribution(double ndoth, double alpha2) {
 }
 
 double pt_pbr_ggx_geometry(double ndotv, double ndotl, double alpha2) {
-    assert(alpha2 > 0.0);
+    PT_ASSERT(alpha2 > 0.0);
     ndotv = pt_clamp(ndotv, 0.0, 1.0);
     ndotl = pt_clamp(ndotl, 0.0, 1.0);
     if (ndotv <= 0.0 || ndotl <= 0.0) return 0.0;
@@ -144,7 +144,7 @@ PT_Color pt_pbr_fresnel_schlick(PT_Color f0, double cos_theta) {
 
 PT_PBRBSDFResult pt_pbr_eval_bsdf(
     PT_PBRShadingData data, const PT_TBN* tbn, PT_Vector3D view_dir, PT_Vector3D out_dir) {
-    assert(tbn != NULL);
+    PT_ASSERT(tbn != NULL);
     PT_Vector3D normal = tbn->normal;
     double ndotl = pt_clamp(pt_vector3d_dot(normal, out_dir), 0.0, 1.0);
     if (ndotl <= 0.0) {
@@ -181,7 +181,7 @@ PT_Color pt_pbr_eval_direct(PT_PBRShadingData data, const PT_TBN* tbn, PT_Vector
 
 bool pt_pbr_sample_ggx_reflection(
     const PT_TBN* tbn, PT_Vector3D view_dir, double ggx_alpha2, PT_XorRng* rng, PT_Vector3D* out_dir, double* out_pdf) {
-    assert(tbn != NULL && rng != NULL && out_dir != NULL && out_pdf != NULL && ggx_alpha2 > 0.0);
+    PT_ASSERT(tbn != NULL && rng != NULL && out_dir != NULL && out_pdf != NULL && ggx_alpha2 > 0.0);
     double u1 = pt_xor_rng_rand(rng), u2 = pt_xor_rng_rand(rng);
     double cos_theta_h = sqrt((1 - u1) / (1 + (ggx_alpha2 - 1) * u1));
     double sin_theta_h = sqrt(1 - cos_theta_h * cos_theta_h);
@@ -239,7 +239,7 @@ static PT_PBRLobeProbabilities pt_pbr_lobe_probabilities(PT_PBRShadingData data,
 }
 
 static PT_PBRLobeKind pt_pbr_choose_lobe(PT_PBRLobeProbabilities lobes, PT_XorRng* rng) {
-    assert(rng != NULL);
+    PT_ASSERT(rng != NULL);
     double r = pt_xor_rng_rand(rng);
     if (r < lobes.specular) {
         return PT_PBR_LOBE_SPECULAR;
@@ -258,7 +258,7 @@ static bool pt_pbr_sample_specular_lobe(
     const PT_HitRecord* hit,
     PT_XorRng* rng,
     PT_PBRScatterResult* result) {
-    assert(tbn != NULL && hit != NULL && rng != NULL && result != NULL && p_specular > 0.0);
+    PT_ASSERT(tbn != NULL && hit != NULL && rng != NULL && result != NULL && p_specular > 0.0);
 
     PT_Vector3D W = {0};
     double sample_pdf = 0.0;
@@ -285,7 +285,7 @@ static bool pt_pbr_sample_diffuse_lobe(
     const PT_HitRecord* hit,
     PT_XorRng* rng,
     PT_PBRScatterResult* result) {
-    assert(tbn != NULL && hit != NULL && rng != NULL && result != NULL && p_diffuse > 0.0);
+    PT_ASSERT(tbn != NULL && hit != NULL && rng != NULL && result != NULL && p_diffuse > 0.0);
 
     PT_Vector3D normal = tbn->normal;
     PT_Vector3D W = pt_xor_rng_rand_cosine_direction(rng, normal);
@@ -312,7 +312,7 @@ static bool pt_pbr_sample_transmission_lobe(
     double ior_incident,
     double ior_transmitted,
     PT_PBRScatterResult* result) {
-    assert(tbn != NULL && hit != NULL && result != NULL && p_transmission > 0.0);
+    PT_ASSERT(tbn != NULL && hit != NULL && result != NULL && p_transmission > 0.0);
 
     PT_Vector3D normal = tbn->normal;
     PT_Vector3D view_dir = pt_vector3d_mul(incoming.dir, -1.0);
@@ -342,7 +342,7 @@ bool pt_pbr_scatter(
     double ior_transmitted,
     PT_XorRng* rng,
     PT_PBRScatterResult* result) {
-    assert(tbn != NULL && hit != NULL && rng != NULL && result != NULL);
+    PT_ASSERT(tbn != NULL && hit != NULL && rng != NULL && result != NULL);
     PT_PBRShadingData data = pt_pbr_prepare(color, props, ior_incident, ior_transmitted);
     PT_Vector3D normal = tbn->normal;
     result->pdf = 0.0;
@@ -376,7 +376,7 @@ bool pt_pbr_scatter(
                 ior_transmitted,
                 result);
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     return false;
 }

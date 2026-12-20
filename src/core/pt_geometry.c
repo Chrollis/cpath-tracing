@@ -1,9 +1,9 @@
 #include "pt_geometry.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 
 bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx, double* t_en, double* t_ex) {
-    assert(aabb != NULL && t_en != NULL && t_ex != NULL);
+    PT_ASSERT(aabb != NULL && t_en != NULL && t_ex != NULL);
     double t0 = t_mn, t1 = t_mx;
     {
         double inv_d = ray.inv_dir.x;
@@ -62,7 +62,7 @@ bool pt_aabb_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx, doub
 }
 
 bool pt_aabb_any_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx) {
-    assert(aabb != NULL);
+    PT_ASSERT(aabb != NULL);
     double t0 = t_mn, t1 = t_mx;
     {
         double inv_d = ray.inv_dir.x;
@@ -119,14 +119,14 @@ bool pt_aabb_any_hit(const PT_AABB* aabb, PT_Ray ray, double t_mn, double t_mx) 
 }
 
 PT_AABB pt_aabb_merge(const PT_AABB* a, const PT_AABB* b) {
-    assert(a != NULL && b != NULL);
+    PT_ASSERT(a != NULL && b != NULL);
     PT_Vector3D mn = {fmin(a->mn.x, b->mn.x), fmin(a->mn.y, b->mn.y), fmin(a->mn.z, b->mn.z)};
     PT_Vector3D mx = {fmax(a->mx.x, b->mx.x), fmax(a->mx.y, b->mx.y), fmax(a->mx.z, b->mx.z)};
     return (PT_AABB){mn, mx};
 }
 
 PT_AABB pt_aabb_merge_point(const PT_AABB* aabb, PT_Vector3D point) {
-    assert(aabb != NULL);
+    PT_ASSERT(aabb != NULL);
     PT_Vector3D mn = {fmin(aabb->mn.x, point.x), fmin(aabb->mn.y, point.y), fmin(aabb->mn.z, point.z)};
     PT_Vector3D mx = {fmax(aabb->mn.x, point.x), fmax(aabb->mn.y, point.y), fmax(aabb->mn.z, point.z)};
     return (PT_AABB){mn, mx};
@@ -154,7 +154,7 @@ PT_Ray pt_ray_offset(PT_Ray ray, double offset) {
 }
 
 PT_Vector3D pt_tbn_apply_normal(const PT_TBN* tbn, PT_Vector3D tangent_normal) {
-    assert(tbn != NULL);
+    PT_ASSERT(tbn != NULL);
     return pt_vector3d_unit(pt_vector3d_add(
         pt_vector3d_mul(tbn->tangent, tangent_normal.x),
         pt_vector3d_add(

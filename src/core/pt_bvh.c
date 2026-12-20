@@ -1,5 +1,5 @@
 #include "pt_bvh.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 #include <stdlib.h>
 #include "pt_list.h"
@@ -19,16 +19,16 @@ static double pt_bvh_primitive_centroid_on_axis(const PT_BVHPrimitive* primitive
         case 'z':
             return primitive->centroid.z;
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     return 0.0;
 }
 
 static void pt_bvh_primitive_nth_element(
     const PT_BVHPrimitive* primitives, int* indices, int nth, int begin, int end, char axis) {
-    assert(primitives != NULL && indices != NULL);
-    assert(begin < end && nth >= begin && nth < end);
-    assert(axis == 'x' || axis == 'y' || axis == 'z');
+    PT_ASSERT(primitives != NULL && indices != NULL);
+    PT_ASSERT(begin < end && nth >= begin && nth < end);
+    PT_ASSERT(axis == 'x' || axis == 'y' || axis == 'z');
     while (end - begin > 1) {
         double pivot = (pt_bvh_primitive_centroid_on_axis(&primitives[indices[begin]], axis) +
                         pt_bvh_primitive_centroid_on_axis(&primitives[indices[begin + (end - begin) / 2]], axis) +
@@ -66,10 +66,10 @@ static void pt_bvh_primitive_nth_element(
 
 static PT_BVHNode* pt_bvh_node_create(
     const PT_BVHPrimitive* primitives, int* indices, int begin, int end, int leaf_size) {
-    assert(primitives != NULL && indices != NULL);
-    assert(begin < end && leaf_size > 0);
+    PT_ASSERT(primitives != NULL && indices != NULL);
+    PT_ASSERT(begin < end && leaf_size > 0);
     PT_BVHNode* node = (PT_BVHNode*)calloc(1, sizeof(PT_BVHNode));
-    assert(node != NULL);
+    PT_ASSERT(node != NULL);
 
     int count = end - begin;
     if (count <= leaf_size) {
@@ -106,8 +106,8 @@ static PT_BVHNode* pt_bvh_node_create(
 }
 
 PT_BVH pt_bvh_create(PT_Shape* const* slots, int slot_count, int leaf_size) {
-    assert(slots != NULL || slot_count == 0);
-    assert(slot_count >= 0 && leaf_size > 0);
+    PT_ASSERT(slots != NULL || slot_count == 0);
+    PT_ASSERT(slot_count >= 0 && leaf_size > 0);
 
     PT_BVH bvh = {0};
     int valid_count = 0;
@@ -119,7 +119,7 @@ PT_BVH pt_bvh_create(PT_Shape* const* slots, int slot_count, int leaf_size) {
     PT_BVHPrimitive* primitives = malloc(valid_count * sizeof(PT_BVHPrimitive));
     int* primitive_slots = malloc(valid_count * sizeof(int));
     int* order = malloc(valid_count * sizeof(int));
-    assert(primitives != NULL && primitive_slots != NULL && order != NULL);
+    PT_ASSERT(primitives != NULL && primitive_slots != NULL && order != NULL);
 
     int valid_index = 0;
     for (int i = 0; i < slot_count; ++i) {
@@ -132,11 +132,11 @@ PT_BVH pt_bvh_create(PT_Shape* const* slots, int slot_count, int leaf_size) {
         order[valid_index] = valid_index;
         ++valid_index;
     }
-    assert(valid_index == valid_count);
+    PT_ASSERT(valid_index == valid_count);
 
     bvh.root = pt_bvh_node_create(primitives, order, 0, valid_count, leaf_size);
     bvh.indices = malloc(valid_count * sizeof(int));
-    assert(bvh.indices != NULL);
+    PT_ASSERT(bvh.indices != NULL);
     for (int i = 0; i < valid_count; ++i) {
         bvh.indices[i] = primitive_slots[order[i]];
     }
@@ -148,7 +148,7 @@ PT_BVH pt_bvh_create(PT_Shape* const* slots, int slot_count, int leaf_size) {
 }
 
 static void pt_bvh_node_destroy(PT_BVHNode* node) {
-    assert(node != NULL);
+    PT_ASSERT(node != NULL);
     if (node->lc != NULL) pt_bvh_node_destroy(node->lc);
     if (node->rc != NULL) pt_bvh_node_destroy(node->rc);
     free(node->lc);
@@ -157,7 +157,7 @@ static void pt_bvh_node_destroy(PT_BVHNode* node) {
 }
 
 void pt_bvh_destroy(PT_BVH* self) {
-    assert(self != NULL);
+    PT_ASSERT(self != NULL);
     if (self->root != NULL) pt_bvh_node_destroy(self->root);
     free(self->root);
     free(self->indices);
@@ -172,7 +172,7 @@ bool pt_bvh_intersect(
     double t_mn,
     double t_mx,
     PT_HitRecord* rec) {
-    assert(self != NULL && slots != NULL && slot_count >= 0 && rec != NULL);
+    PT_ASSERT(self != NULL && slots != NULL && slot_count >= 0 && rec != NULL);
     if (self->root == NULL || self->indices == NULL) return false;
 
     double root_en = t_mn;
@@ -202,7 +202,7 @@ bool pt_bvh_intersect(
             PT_HitRecord candidate = {0};
             for (int i = top.node->begin; i < top.node->end; ++i) {
                 int slot = self->indices[i];
-                assert(slot >= 0 && slot < slot_count);
+                PT_ASSERT(slot >= 0 && slot < slot_count);
                 if (slot < 0 || slot >= slot_count) continue;
                 const PT_Shape* obj = slots[slot];
                 if (obj == NULL) continue;
@@ -250,7 +250,7 @@ bool pt_bvh_any_hit(
     PT_Ray ray,
     double t_mn,
     double t_mx) {
-    assert(self != NULL && slots != NULL && slot_count >= 0);
+    PT_ASSERT(self != NULL && slots != NULL && slot_count >= 0);
     if (self->root == NULL || self->indices == NULL) return false;
 
     double root_en = t_mn;
@@ -277,7 +277,7 @@ bool pt_bvh_any_hit(
         if (!top.node->lc && !top.node->rc) {
             for (int i = top.node->begin; i < top.node->end; ++i) {
                 int slot = self->indices[i];
-                assert(slot >= 0 && slot < slot_count);
+                PT_ASSERT(slot >= 0 && slot < slot_count);
                 if (slot < 0 || slot >= slot_count) continue;
                 const PT_Shape* obj = slots[slot];
                 if (obj == NULL) continue;

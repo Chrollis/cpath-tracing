@@ -1,31 +1,31 @@
 #include "pt_shapes.h"
-#include <assert.h>
+#include "pt_assert.h"
 #include <math.h>
 
 PT_Sphere pt_sphere_create(PT_Vector3D center, double radius) {
-    assert(radius > PT_EPS);
+    PT_ASSERT(radius > PT_EPS);
     return (PT_Sphere){center, radius};
 }
 
 PT_Triangle pt_triangle_create(
     PT_Vector3D v0, PT_Vector3D v1, PT_Vector3D v2, PT_Vector2D uv0, PT_Vector2D uv1, PT_Vector2D uv2) {
     PT_Vector3D e1 = pt_vector3d_sub(v1, v0), e2 = pt_vector3d_sub(v2, v0);
-    assert(pt_vector3d_dot(e1, e1) > PT_EPS && pt_vector3d_dot(e2, e2) > PT_EPS);
+    PT_ASSERT(pt_vector3d_dot(e1, e1) > PT_EPS && pt_vector3d_dot(e2, e2) > PT_EPS);
 
     PT_Vector2D duv1 = pt_vector2d_sub(uv1, uv0), duv2 = pt_vector2d_sub(uv2, uv0);
-    assert(pt_vector2d_dot(duv1, duv1) > PT_EPS && pt_vector2d_dot(duv2, duv2) > PT_EPS);
+    PT_ASSERT(pt_vector2d_dot(duv1, duv1) > PT_EPS && pt_vector2d_dot(duv2, duv2) > PT_EPS);
 
     PT_Vector3D normal = pt_vector3d_unit(pt_vector3d_cross(e1, e2));
-    assert(pt_vector3d_dot(normal, normal) > PT_EPS);
+    PT_ASSERT(pt_vector3d_dot(normal, normal) > PT_EPS);
 
     double det_uv = pt_vector2d_cross(duv1, duv2);
     return (PT_Triangle){v0, e1, e2, normal, uv0, duv1, duv2, det_uv};
 }
 
 PT_Plane pt_plane_create(PT_Vector3D point, PT_Vector3D u_axis, PT_Vector3D v_axis, double u_scale, double v_scale) {
-    assert(fabs(u_scale) > PT_EPS && fabs(v_scale) > PT_EPS);
+    PT_ASSERT(fabs(u_scale) > PT_EPS && fabs(v_scale) > PT_EPS);
     u_axis = pt_vector3d_unit(u_axis), v_axis = pt_vector3d_unit(v_axis);
-    assert(fabs(pt_vector3d_dot(u_axis, v_axis)) * 0.01 < PT_EPS);
+    PT_ASSERT(fabs(pt_vector3d_dot(u_axis, v_axis)) * 0.01 < PT_EPS);
     PT_Vector3D normal = pt_vector3d_unit(pt_vector3d_cross(u_axis, v_axis));
     return (PT_Plane){point, normal, u_axis, v_axis, u_scale, v_scale};
 }
@@ -49,7 +49,7 @@ static void pt_uv_frame_build(
     PT_Vector3D bitangent_raw,
     PT_Vector3D* tangent,
     PT_Vector3D* bitangent) {
-    assert(tangent != NULL && bitangent != NULL);
+    PT_ASSERT(tangent != NULL && bitangent != NULL);
     outward_normal = pt_vector3d_unit(outward_normal);
 
     PT_Vector3D t = pt_vector3d_sub(
@@ -71,7 +71,7 @@ static void pt_uv_frame_build(
 
 static void pt_sphere_surface_from_uv(
     double u, double v, PT_Vector3D* outward_normal, PT_Vector3D* tangent, PT_Vector3D* bitangent) {
-    assert(outward_normal != NULL && tangent != NULL && bitangent != NULL);
+    PT_ASSERT(outward_normal != NULL && tangent != NULL && bitangent != NULL);
     double wrapped_u = u - floor(u);
     double theta = PT_PI * v;
     double phi = 2.0 * PT_PI * wrapped_u;
@@ -87,7 +87,7 @@ static void pt_sphere_surface_from_uv(
 }
 
 static void pt_sphere_uv_from_outward(PT_Vector3D outward_normal, double* u, double* v) {
-    assert(u != NULL && v != NULL);
+    PT_ASSERT(u != NULL && v != NULL);
     outward_normal = pt_vector3d_unit(outward_normal);
     double theta = acos(pt_clamp(-outward_normal.y, -1.0, 1.0));
     *v = theta / PT_PI;
@@ -105,7 +105,7 @@ static void pt_sphere_uv_from_outward(PT_Vector3D outward_normal, double* u, dou
 
 static void pt_sphere_tangent_basis(
     PT_Vector3D outward_normal, double u, PT_Vector3D* tangent, PT_Vector3D* bitangent) {
-    assert(tangent != NULL && bitangent != NULL);
+    PT_ASSERT(tangent != NULL && bitangent != NULL);
     double wrapped_u = u - floor(u);
     double phi = 2.0 * PT_PI * wrapped_u;
     PT_Vector3D t = (PT_Vector3D){sin(phi), 0.0, cos(phi)};
@@ -114,7 +114,7 @@ static void pt_sphere_tangent_basis(
 }
 
 static void pt_triangle_frame(const PT_Triangle* obj, PT_Vector3D* tangent, PT_Vector3D* bitangent) {
-    assert(obj != NULL && tangent != NULL && bitangent != NULL);
+    PT_ASSERT(obj != NULL && tangent != NULL && bitangent != NULL);
     PT_Vector3D tangent_raw, bitangent_raw;
     if (fabs(obj->det_uv) < PT_EPS) {
         tangent_raw = obj->e1;
@@ -131,7 +131,7 @@ static void pt_triangle_frame(const PT_Triangle* obj, PT_Vector3D* tangent, PT_V
 }
 
 static void pt_plane_frame(const PT_Plane* obj, PT_Vector3D* tangent, PT_Vector3D* bitangent) {
-    assert(obj != NULL && tangent != NULL && bitangent != NULL);
+    PT_ASSERT(obj != NULL && tangent != NULL && bitangent != NULL);
     double u_sign = obj->u_scale < 0.0 ? -1.0 : 1.0;
     double v_sign = obj->v_scale < 0.0 ? -1.0 : 1.0;
     PT_Vector3D u_axis = pt_vector3d_unit(obj->u_axis);
@@ -145,7 +145,7 @@ static void pt_plane_frame(const PT_Plane* obj, PT_Vector3D* tangent, PT_Vector3
 }
 
 static PT_Vector3D pt_plane_position_from_uv(const PT_Plane* obj, double u, double v) {
-    assert(obj != NULL);
+    PT_ASSERT(obj != NULL);
     return pt_vector3d_add(
         obj->point,
         pt_vector3d_add(
@@ -154,9 +154,9 @@ static PT_Vector3D pt_plane_position_from_uv(const PT_Plane* obj, double u, doub
 }
 
 static void pt_triangulate_assert_lists(const PT_List* vertices, const PT_List* triangle_indices) {
-    assert(vertices != NULL && triangle_indices != NULL);
-    assert(vertices->elem_size == (int)sizeof(PT_Vertex));
-    assert(triangle_indices->elem_size == (int)sizeof(int));
+    PT_ASSERT(vertices != NULL && triangle_indices != NULL);
+    PT_ASSERT(vertices->elem_size == (int)sizeof(PT_Vertex));
+    PT_ASSERT(triangle_indices->elem_size == (int)sizeof(int));
 }
 
 static void pt_triangulate_push_triangle(PT_List* triangle_indices, int a, int b, int c) {
@@ -190,7 +190,7 @@ PT_Shape pt_shape_plane_create(PT_Plane plane, PT_ObjectId pbr_material_id) {
 }
 
 bool pt_shape_intersect(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec) {
-    assert(shape != NULL && rec != NULL);
+    PT_ASSERT(shape != NULL && rec != NULL);
     rec->pbr_material_id = shape->pbr_material_id;
     if (shape->flags & PT_SHAPE_FLAG_SOLID) {
         rec->flags |= PT_HIT_FLAG_SOLID;
@@ -205,13 +205,13 @@ bool pt_shape_intersect(const PT_Shape* shape, PT_Ray ray, double t_mn, double t
         case PT_SHAPE_PLANE:
             return pt_plane_intersect(&shape->as.plane, ray, t_mn, t_mx, rec);
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     return false;
 }
 
 bool pt_shape_any_hit(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_mx) {
-    assert(shape != NULL);
+    PT_ASSERT(shape != NULL);
     switch ((PT_ShapeKind)(shape->kind)) {
         case PT_SHAPE_SPHERE:
             return pt_sphere_any_hit(&shape->as.sphere, ray, t_mn, t_mx);
@@ -220,13 +220,13 @@ bool pt_shape_any_hit(const PT_Shape* shape, PT_Ray ray, double t_mn, double t_m
         case PT_SHAPE_PLANE:
             return pt_plane_any_hit(&shape->as.plane, ray, t_mn, t_mx);
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     return false;
 }
 
 PT_AABB pt_shape_bounding_box(const PT_Shape* shape) {
-    assert(shape != NULL);
+    PT_ASSERT(shape != NULL);
     switch ((PT_ShapeKind)(shape->kind)) {
         case PT_SHAPE_SPHERE:
             return pt_sphere_bounding_box(&shape->as.sphere);
@@ -235,13 +235,13 @@ PT_AABB pt_shape_bounding_box(const PT_Shape* shape) {
         case PT_SHAPE_PLANE:
             return pt_plane_bounding_box(&shape->as.plane);
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
     return (PT_AABB){0};
 }
 
 void pt_shape_triangulate(const PT_Shape* shape, PT_List* vertices, PT_List* triangle_indices) {
-    assert(shape != NULL && vertices != NULL && triangle_indices != NULL);
+    PT_ASSERT(shape != NULL && vertices != NULL && triangle_indices != NULL);
     pt_triangulate_assert_lists(vertices, triangle_indices);
     pt_list_clear(vertices);
     pt_list_clear(triangle_indices);
@@ -249,7 +249,7 @@ void pt_shape_triangulate(const PT_Shape* shape, PT_List* vertices, PT_List* tri
 }
 
 void pt_shape_triangulate_append(const PT_Shape* shape, PT_List* vertices, PT_List* triangle_indices) {
-    assert(shape != NULL && vertices != NULL && triangle_indices != NULL);
+    PT_ASSERT(shape != NULL && vertices != NULL && triangle_indices != NULL);
     pt_triangulate_assert_lists(vertices, triangle_indices);
     switch ((PT_ShapeKind)(shape->kind)) {
         case PT_SHAPE_SPHERE:
@@ -262,12 +262,12 @@ void pt_shape_triangulate_append(const PT_Shape* shape, PT_List* vertices, PT_Li
             pt_plane_triangulate_append(&shape->as.plane, vertices, triangle_indices);
             break;
         default:
-            assert(false);
+            PT_ASSERT(false);
     }
 }
 
 bool pt_sphere_intersect(const PT_Sphere* obj, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec) {
-    assert(obj != NULL && rec != NULL);
+    PT_ASSERT(obj != NULL && rec != NULL);
     PT_Vector3D oc = pt_vector3d_sub(ray.ori, obj->center);
     double a = pt_vector3d_dot(ray.dir, ray.dir);
     double b = 2.0 * pt_vector3d_dot(oc, ray.dir);
@@ -291,7 +291,7 @@ bool pt_sphere_intersect(const PT_Sphere* obj, PT_Ray ray, double t_mn, double t
 }
 
 bool pt_sphere_any_hit(const PT_Sphere* obj, PT_Ray ray, double t_mn, double t_mx) {
-    assert(obj != NULL);
+    PT_ASSERT(obj != NULL);
     PT_Vector3D oc = pt_vector3d_sub(ray.ori, obj->center);
     double a = pt_vector3d_dot(ray.dir, ray.dir);
     double b = 2.0 * pt_vector3d_dot(oc, ray.dir);
@@ -309,14 +309,14 @@ bool pt_sphere_any_hit(const PT_Sphere* obj, PT_Ray ray, double t_mn, double t_m
 }
 
 PT_AABB pt_sphere_bounding_box(const PT_Sphere* obj) {
-    assert(obj != NULL);
+    PT_ASSERT(obj != NULL);
     PT_Vector3D delta = {obj->radius, obj->radius, obj->radius};
     return (PT_AABB){pt_vector3d_sub(obj->center, delta), pt_vector3d_add(obj->center, delta)};
 }
 
 void pt_sphere_triangulate_append(const PT_Sphere* obj, PT_List* vertices, PT_List* triangle_indices) {
-    assert(obj != NULL && vertices != NULL && triangle_indices != NULL);
-    assert(PT_SPHERE_TRIANGULATE_STACKS >= 2 && PT_SPHERE_TRIANGULATE_SLICES >= 3);
+    PT_ASSERT(obj != NULL && vertices != NULL && triangle_indices != NULL);
+    PT_ASSERT(PT_SPHERE_TRIANGULATE_STACKS >= 2 && PT_SPHERE_TRIANGULATE_SLICES >= 3);
     pt_triangulate_assert_lists(vertices, triangle_indices);
 
     int base_vertex = vertices->size;
@@ -360,7 +360,7 @@ void pt_sphere_triangulate_append(const PT_Sphere* obj, PT_List* vertices, PT_Li
 }
 
 bool pt_triangle_intersect(const PT_Triangle* obj, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec) {
-    assert(obj != NULL && rec != NULL);
+    PT_ASSERT(obj != NULL && rec != NULL);
     PT_Vector3D pvec = pt_vector3d_cross(ray.dir, obj->e2);
     double det = pt_vector3d_dot(pvec, obj->e1);
     if (fabs(det) < PT_EPS) return false;
@@ -384,7 +384,7 @@ bool pt_triangle_intersect(const PT_Triangle* obj, PT_Ray ray, double t_mn, doub
 }
 
 bool pt_triangle_any_hit(const PT_Triangle* obj, PT_Ray ray, double t_mn, double t_mx) {
-    assert(obj != NULL);
+    PT_ASSERT(obj != NULL);
     PT_Vector3D pvec = pt_vector3d_cross(ray.dir, obj->e2);
     double det = pt_vector3d_dot(pvec, obj->e1);
     if (fabs(det) < PT_EPS) return false;
@@ -414,7 +414,7 @@ PT_AABB pt_triangle_bounding_box(const PT_Triangle* obj) {
 }
 
 void pt_triangle_triangulate_append(const PT_Triangle* obj, PT_List* vertices, PT_List* triangle_indices) {
-    assert(obj != NULL && vertices != NULL && triangle_indices != NULL);
+    PT_ASSERT(obj != NULL && vertices != NULL && triangle_indices != NULL);
     pt_triangulate_assert_lists(vertices, triangle_indices);
 
     int base_vertex = vertices->size;
@@ -444,7 +444,7 @@ void pt_triangle_triangulate_append(const PT_Triangle* obj, PT_List* vertices, P
 }
 
 bool pt_plane_intersect(const PT_Plane* obj, PT_Ray ray, double t_mn, double t_mx, PT_HitRecord* rec) {
-    assert(obj != NULL && rec != NULL);
+    PT_ASSERT(obj != NULL && rec != NULL);
     double denom = pt_vector3d_dot(ray.dir, obj->normal);
     if (fabs(denom) < PT_EPS) return false;
     double t = pt_vector3d_dot(pt_vector3d_sub(obj->point, ray.ori), obj->normal) / denom;
@@ -461,7 +461,7 @@ bool pt_plane_intersect(const PT_Plane* obj, PT_Ray ray, double t_mn, double t_m
 }
 
 bool pt_plane_any_hit(const PT_Plane* obj, PT_Ray ray, double t_mn, double t_mx) {
-    assert(obj != NULL);
+    PT_ASSERT(obj != NULL);
     double denom = pt_vector3d_dot(ray.dir, obj->normal);
     if (fabs(denom) < PT_EPS) return false;
     double t = pt_vector3d_dot(pt_vector3d_sub(obj->point, ray.ori), obj->normal) / denom;
@@ -470,15 +470,15 @@ bool pt_plane_any_hit(const PT_Plane* obj, PT_Ray ray, double t_mn, double t_mx)
 }
 
 PT_AABB pt_plane_bounding_box(const PT_Plane* obj) {
-    assert(obj != NULL);
+    PT_ASSERT(obj != NULL);
     PT_Vector3D delta = {
         PT_PLANE_BOUNDING_BOX_HALF_SIZE, PT_PLANE_BOUNDING_BOX_HALF_SIZE, PT_PLANE_BOUNDING_BOX_HALF_SIZE};
     return (PT_AABB){pt_vector3d_sub(obj->point, delta), pt_vector3d_add(obj->point, delta)};
 }
 
 void pt_plane_triangulate_append(const PT_Plane* obj, PT_List* vertices, PT_List* triangle_indices) {
-    assert(obj != NULL && vertices != NULL && triangle_indices != NULL);
-    assert(PT_PLANE_TRIANGULATE_SEG_X > 0 && PT_PLANE_TRIANGULATE_SEG_Y > 0);
+    PT_ASSERT(obj != NULL && vertices != NULL && triangle_indices != NULL);
+    PT_ASSERT(PT_PLANE_TRIANGULATE_SEG_X > 0 && PT_PLANE_TRIANGULATE_SEG_Y > 0);
     pt_triangulate_assert_lists(vertices, triangle_indices);
 
     int base_vertex = vertices->size;

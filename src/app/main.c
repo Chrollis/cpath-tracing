@@ -1,6 +1,7 @@
-#include <assert.h>
+#include "pt_assert.h"
 #include <errno.h>
 #include <limits.h>
+#include <math.h>
 #include <omp.h>
 #include <raylib.h>
 #include <stdio.h>
@@ -22,7 +23,7 @@ static void trace_and_present(
 }
 
 static bool parse_int_option(const char* argument, const char* prefix, int* value) {
-    assert(argument != NULL && prefix != NULL && value != NULL);
+    PT_ASSERT(argument != NULL && prefix != NULL && value != NULL);
 
     size_t prefix_len = strlen(prefix);
     if (strncmp(argument, prefix, prefix_len) != 0) return false;
@@ -117,13 +118,10 @@ int main(int argc, char** argv) {
         }
         if (IsKeyPressed(KEY_P)) {
             DEMO_CAMERA.kind =
-                DEMO_CAMERA.kind == PT_PROJECTION_PERSPECTIVE
-                    ? PT_PROJECTION_ORTHOGONAL
-                    : PT_PROJECTION_PERSPECTIVE;
+                DEMO_CAMERA.kind == PT_PROJECTION_PERSPECTIVE ? PT_PROJECTION_ORTHOGONAL : PT_PROJECTION_PERSPECTIVE;
             path_trace_buffer_reset(&path_buffer);
             if (!is_raster) {
-                trace_and_present(
-                    &path_buffer, &present_image, &present_texture, path_config, "projection");
+                trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "projection");
             }
         }
         if (IsKeyPressed(KEY_CAPS_LOCK)) {
@@ -141,6 +139,11 @@ int main(int argc, char** argv) {
             }
             if (!(move_dir.x == 0.0 && move_dir.y == 0.0 && move_dir.z == 0.0)) {
                 path_trace_buffer_reset(&path_buffer);
+                if (DEMO_CAMERA.kind == PT_PROJECTION_ORTHOGONAL) {
+                    DEMO_CAMERA.ortho_h *= pow(0.99, move_dir.x);
+                    DEMO_CAMERA.ortho_h = pt_clamp(DEMO_CAMERA.ortho_h, 0.05, 1000.0);
+                    move_dir.x = 0.0;
+                }
                 pt_camera_move_vec(&DEMO_CAMERA, pt_vector3d_mul(move_dir, is_raster ? 0.01 : 1.0));
                 if (!is_raster) trace_and_present(&path_buffer, &present_image, &present_texture, path_config, "moved");
             }

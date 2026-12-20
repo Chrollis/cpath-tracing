@@ -22,23 +22,55 @@ typedef enum RasterViewMode {
 #define RASTER_SHADOW_TILE_SIZE 512
 #define RASTER_SHADOW_ATLAS_COLUMNS 4
 
+#define RASTER_UNIFORMS(X)                         \
+    X(model_mat, "uModelMat")                      \
+    X(view_mat, "uViewMat")                        \
+    X(proj_mat, "uProjMat")                        \
+    X(view_mode, "uViewMode")                      \
+    X(near_plane, "uNearPlane")                    \
+    X(far_plane, "uFarPlane")                      \
+    X(camera_position, "uCameraPosition")          \
+    X(light_count, "uLightCount")                  \
+    X(light_kind, "uLightKind[0]")                 \
+    X(light_pos_dir, "uLightPosDir[0]")            \
+    X(light_color, "uLightColor[0]")               \
+    X(light_attenuation, "uLightAttenuation[0]")   \
+    X(ambient, "uAmbient")                         \
+    X(diffuse, "uDiffuse")                         \
+    X(specular, "uSpecular")                       \
+    X(shininess, "uShininess")                     \
+    X(emission, "uEmission")                       \
+    X(color_texture, "uColorTexture")              \
+    X(has_color_texture, "uHasColorTexture")       \
+    X(normal_texture, "uNormalTexture")            \
+    X(has_normal_texture, "uHasNormalTexture")     \
+    X(emission_texture, "uEmissionTexture")        \
+    X(has_emission_texture, "uHasEmissionTexture") \
+    X(shadow_atlas, "uShadowAtlas")                \
+    X(shadow_tiles, "uShadowTile[0]")              \
+    X(shadow_matrices, "uShadowMatrices[0]")       \
+    X(shadow_atlas_size, "uShadowAtlasSize")       \
+    X(shadow_tile_size, "uShadowTileSize")         \
+    X(shadow_tile_columns, "uShadowTileColumns")
+
+#define RASTER_SKY_UNIFORMS(X)     \
+    X(forward, "uCameraForward")   \
+    X(right, "uCameraRight")       \
+    X(up, "uCameraUp")             \
+    X(tan_half_fov, "uTanHalfFov") \
+    X(aspect, "uAspect")           \
+    X(projection_kind, "uProjectionKind")
+
 typedef struct RasterUniformLocation {
-    int model_mat, view_mat, proj_mat;
-    int view_mode, near_plane, far_plane;
-    int camera_position, light_count;
-    int light_kind, light_pos_dir, light_color, light_attenuation;
-    int ambient, diffuse, specular;
-    int shininess, emission;
-    int color_texture, has_color_texture;
-    int normal_texture, has_normal_texture;
-    int emission_texture, has_emission_texture;
-    int shadow_atlas, shadow_tiles, shadow_matrices;
-    int shadow_atlas_size, shadow_tile_size, shadow_tile_columns;
+#define X(field, name) int field;
+    RASTER_UNIFORMS(X)
+#undef X
 } RasterUniformLocation;
 
 typedef struct RasterSkyUniformLocation {
-    int forward, right, up;
-    int tan_half_fov, aspect, projection_kind;
+#define X(field, name) int field;
+    RASTER_SKY_UNIFORMS(X)
+#undef X
 } RasterSkyUniformLocation;
 
 typedef struct RasterShadowAtlas {
